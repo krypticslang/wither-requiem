@@ -1,0 +1,17 @@
+{
+  "loader": "forge:separate_transforms",
+  "base": {
+    "parent": "witherrequiem:item/radio_parts/using_transceiver_in_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "witherrequiem:item/radio_parts/using_transceiver_item"
+    },
+    "ground": {
+      "parent": "witherrequiem:item/radio_parts/using_transceiver_item"
+    },
+    "fixed": {
+      "parent": "witherrequiem:item/radio_parts/using_transceiver_item"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "loader": "forge:separate_transforms",
+  "base": {
+    "parent": "witherrequiem:item/radio_parts/transceiver_in_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "witherrequiem:item/radio_parts/transceiver_item"
+    },
+    "ground": {
+      "parent": "witherrequiem:item/radio_parts/transceiver_item"
+    },
+    "fixed": {
+      "parent": "witherrequiem:item/radio_parts/transceiver_item"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "witherrequiem:on": 1
+      },
+      "model": "witherrequiem:item/radio_using"
+    },
+    {
+      "predicate": {
+        "witherrequiem:speaking": 1
+      },
+      "model": "witherrequiem:item/radio_glowing"
+    },
+    {
+      "predicate": {
+        "witherrequiem:on": 1,
+        "witherrequiem:speaking": 1
+      },
+      "model": "witherrequiem:item/radio_using_glowing"
+    }
+  ]
+}

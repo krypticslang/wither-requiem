@@ -1,0 +1,6 @@
+{
+  "parent": "witherrequiem:item/radio_parts/using_transceiver_in_hand",
+  "textures": {
+    "0": "witherrequiem:item/radio_sb_talk"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "witherrequiem:item/radio_parts/transceiver_item",
+  "textures": {
+    "layer1": "witherrequiem:item/radio_transceiver_glow"
+  }
+}

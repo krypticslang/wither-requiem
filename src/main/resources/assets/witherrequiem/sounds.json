@@ -1,0 +1,40 @@
+{
+  "death_music": {
+    "sounds": [
+      {
+        "name": "witherrequiem:death_music",
+        "stream": true
+      }
+    ]
+  },
+  "lastman_music": {
+    "sounds": [
+      {
+        "name": "witherrequiem:lastman_music",
+        "stream": true
+      }
+    ]
+  },
+  "boom": {
+    "sounds": [
+      {
+        "name": "witherrequiem:boom"
+      }
+    ]
+  },
+  "radio_open": {
+    "sounds": [
+      "witherrequiem:radio_open"
+    ]
+  },
+  "radio_close": {
+    "sounds": [
+      "witherrequiem:radio_close"
+    ]
+  },
+  "radio_press": {
+    "sounds": [
+      "witherrequiem:press_microphone"
+    ]
+  }
+}
