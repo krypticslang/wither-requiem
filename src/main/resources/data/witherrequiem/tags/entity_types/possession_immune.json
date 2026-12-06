@@ -1,0 +1,44 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ender_dragon",
+    "minecraft:wither",
+    "minecraft:warden",
+    {
+      "id": "#forge:bosses",
+      "required": false
+    },
+    {
+      "id": "#c:bosses",
+      "required": false
+    },
+    {
+      "id": "witherstormmod:wither_storm",
+      "required": false
+    },
+    {
+      "id": "witherstormmod:command_block",
+      "required": false
+    },
+    {
+      "id": "witherstormmod:withered_symbiont",
+      "required": false
+    },
+    {
+      "id": "witherstormmod:wither_storm_head",
+      "required": false
+    },
+    {
+      "id": "witherstormmod:wither_storm_segment",
+      "required": false
+    },
+    {
+      "id": "witherstormmod:tentacle",
+      "required": false
+    },
+    {
+      "id": "witherstormmod:tentacle_spike",
+      "required": false
+    }
+  ]
+}
