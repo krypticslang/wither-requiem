@@ -20,6 +20,8 @@ public final class ModContent {
     public static final RegistryObject<SoundEvent> RADIO_CLOSE = sound("radio_close");
     public static final RegistryObject<SoundEvent> RADIO_PRESS = sound("radio_press");
 
+    public static final RegistryObject<SoundEvent> DRAGON_SONG = sound("dragon_battle");
+
     private static RegistryObject<SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(WitherRequiem.MOD_ID, name)));
     }
@@ -30,6 +32,7 @@ public final class ModContent {
     private ModContent() {}
 
     public static void register(IEventBus bus) {
+        SpiritContent.register(bus);
         ITEMS.register(bus);
         SOUNDS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {

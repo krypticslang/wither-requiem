@@ -36,7 +36,7 @@ public final class TestCommand {
 
     private static int sendPhase(CommandSourceStack src, int n) {
         Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Net.PhaseMsg(n, Storms.maxPhase()));
-        src.sendSuccess(() -> Component.literal("Fase " + n + " enviada a todos los jugadores."), false);
+        src.sendSuccess(() -> Component.translatable("witherrequiem.test.phase", n), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -44,7 +44,8 @@ public final class TestCommand {
     private static int voice(CommandSourceStack src, String mode) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = src.getPlayerOrException();
         Voice.setLoopback(p.getUUID(), mode);
-        src.sendSuccess(() -> Component.literal(mode == null ? "Prueba de voz desactivada." : "Prueba de voz '" + mode + "': habla y te oirás con el filtro."), false);
+        src.sendSuccess(() -> mode == null ? Component.translatable("witherrequiem.test.voice.off")
+                : Component.translatable("witherrequiem.test.voice.on", mode), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -62,6 +63,7 @@ public final class TestCommand {
             return Command.SINGLE_SUCCESS;
         }));
         d.register(Commands.literal("cdtest").requires(s -> s.hasPermission(2))
+                .then(CooldownCommand.build())
                 .then(Commands.literal("victory").executes(ctx -> {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                     Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Net.VictoryMsg(List.of(new Net.Named(p.getUUID(), p.getGameProfile().getName()))));
@@ -71,8 +73,10 @@ public final class TestCommand {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                     Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Net.GameOverMsg(
                             new Net.StormStat(true, 3, Storms.maxPhase(), 62, 754),
-                            List.of(new Net.PlayerStat(p.getUUID(), p.getGameProfile().getName(), 1840, 612, true, "fue masticado por la Tormenta Wither"),
-                                    new Net.PlayerStat(UUID.randomUUID(), "Cryptic", 920, 480, true, "se marchitó"))));
+                            List.of(new Net.PlayerStat(p.getUUID(), p.getGameProfile().getName(), 1840, 612, true,
+                                            Component.translatable("witherrequiem.test.storm_death", p.getDisplayName())),
+                                    new Net.PlayerStat(UUID.randomUUID(), "Cryptic", 920, 480, true,
+                                            Component.translatable("death.attack.wither", "Cryptic")))));
                     return Command.SINGLE_SUCCESS;
                 }))
                 .then(Commands.literal("phase")
@@ -84,18 +88,19 @@ public final class TestCommand {
                         .then(Commands.literal("radio").executes(ctx -> voice(ctx.getSource(), "radio")))
                         .then(Commands.literal("off").executes(ctx -> voice(ctx.getSource(), null)))
                         .then(Commands.literal("status").executes(ctx -> {
-                            for (String line : Voice.status(ctx.getSource().getServer()))
-                                ctx.getSource().sendSuccess(() -> Component.literal("§7" + line), false);
+                            for (Component line : Voice.status(ctx.getSource().getServer()))
+                                ctx.getSource().sendSuccess(() -> line.copy().withStyle(net.minecraft.ChatFormatting.GRAY), false);
                             return Command.SINGLE_SUCCESS;
                         }))
                         .then(Commands.literal("plugin").executes(ctx -> {
                             Voice.setEnabled(!Voice.enabled());
-                            ctx.getSource().sendSuccess(() -> Component.literal("Plugin de voz: " + (Voice.enabled() ? "ACTIVO" : "DESACTIVADO (voz normal de Simple Voice Chat)")), false);
+                            ctx.getSource().sendSuccess(Voice::pluginStatus, false);
                             return Command.SINGLE_SUCCESS;
                         }))
                         .then(Commands.literal("debug").executes(ctx -> {
                             Voice.setDebug(!Voice.debug());
-                            ctx.getSource().sendSuccess(() -> Component.literal("Depuración de voz: " + (Voice.debug() ? "ON (mira logs/latest.log)" : "OFF")), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable(Voice.debug()
+                                    ? "witherrequiem.voice.debug_on" : "witherrequiem.voice.debug_off"), false);
                             return Command.SINGLE_SUCCESS;
                         })))
                 .then(Commands.literal("chat").executes(ctx -> {

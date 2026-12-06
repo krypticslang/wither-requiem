@@ -1,5 +1,6 @@
 package com.witherrequiem.client;
 
+import net.minecraft.client.resources.language.I18n;
 import com.witherrequiem.net.Net;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -48,11 +49,11 @@ public final class VictoryRenderer {
         Fx.ash(g, w, h, -t, 50, .6f * master * rise, 0xF1E4FF); // light motes rising instead of ash
 
         float cx = w / 2f, cy = h * .42f;
-        Fx.textFit(g, f, "L O   I M P O S I B L E", cx, cy - 28 * unit, 1.1f * unit, 0xE8D8FF, Fx.prog(t, 1.5f, 1f) * master, true, w * .85f);
-        Fx.staggerText(g, f, "LA TORMENTA HA CAÍDO", cx, cy, 3.0f * unit, 0xFFF4DC, master, t, 2.2f, .07f, 12 * unit, w * .9f, t > 5.5f && t < 6.2f ? 1f : 0f);
+        Fx.textFit(g, f, I18n.get("witherrequiem.victory.impossible"), cx, cy - 28 * unit, 1.1f * unit, 0xE8D8FF, Fx.prog(t, 1.5f, 1f) * master, true, w * .85f);
+        Fx.staggerText(g, f, I18n.get("witherrequiem.victory.title"), cx, cy, 3.0f * unit, 0xFFF4DC, master, t, 2.2f, .07f, 12 * unit, w * .9f, t > 5.5f && t < 6.2f ? 1f : 0f);
         float lw = w * .36f * Fx.outCubic(Fx.prog(t, 4f, 1.5f));
         g.fill((int) (cx - lw / 2), (int) (cy + 14 * unit), (int) (cx + lw / 2), (int) (cy + 14 * unit) + 1, Fx.argb(0xFFE9C9, master * .8f));
-        Fx.textFit(g, f, "Y quienes lo derribaron", cx, cy + 25 * unit, 1.1f * unit, 0xD9C7EE, Fx.prog(t, 5.5f, 1f) * master, true, w * .85f);
+        Fx.textFit(g, f, I18n.get("witherrequiem.victory.heroes"), cx, cy + 25 * unit, 1.1f * unit, 0xD9C7EE, Fx.prog(t, 5.5f, 1f) * master, true, w * .85f);
 
         int n = Math.min(heroes.size(), 8);
         int hs = (int) (16 * unit), gap = (int) (10 * unit);

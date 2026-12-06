@@ -1,6 +1,7 @@
 package com.witherrequiem.item;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
@@ -49,14 +50,17 @@ public class RadioItem extends Item {
             BlockPos p = player.blockPosition();
             level.playSound(null, p, (on ? com.witherrequiem.ModContent.RADIO_OPEN : com.witherrequiem.ModContent.RADIO_CLOSE).get(), SoundSource.PLAYERS, 0.8f, 1f);
             if (!on) stack.getOrCreateTag().putBoolean("Speaking", false);
-            player.displayClientMessage(Component.literal(on ? "§dLa radio crepita... alguien escucha." : "§8La radio guarda silencio."), true);
+            player.displayClientMessage(Component.translatable(on ? "witherrequiem.radio.start" : "witherrequiem.radio.stop")
+                    .withStyle(on ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_GRAY), true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
     public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag f) {
-        tip.add(Component.literal(isOn(s) ? "§dEncendida" : "§8Apagada"));
-        tip.add(Component.literal("§7Clic derecho para encender o apagar."));
+        boolean on = isOn(s);
+        tip.add(Component.translatable(on ? "witherrequiem.radio.on" : "witherrequiem.radio.off")
+                .withStyle(on ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_GRAY));
+        tip.add(Component.translatable("witherrequiem.radio.use").withStyle(ChatFormatting.GRAY));
     }
 }

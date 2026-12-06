@@ -37,7 +37,7 @@ public final class ServerEvents {
         Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> victim), new Net.DeathMsg(info));
         Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Net.AnnounceMsg(info));
         DEAD.add(victim.getUUID());
-        RoundStats.died(victim.getUUID(), info.vanillaMessage.getString());
+        RoundStats.died(victim.getUUID(), info.vanillaMessage);
         checkLastMan(victim);
     }
 

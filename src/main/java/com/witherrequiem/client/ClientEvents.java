@@ -69,6 +69,8 @@ public final class ClientEvents {
                 mc.setScreen(new GameOverScreen(data, mc.screen, true));
             }
             if (SpectatorUi.spectating() && mc.screen == null) SpectatorUi.tick();
+            else GhostHud.discardInput();
+            DragonScene.tick();
             if (ClientHooks.cinematicActive()) mc.getMusicManager().stopPlaying();
         }
 
@@ -76,9 +78,10 @@ public final class ClientEvents {
         public static void hideVanillaSpectatorBar(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre e) {
             if (!SpectatorUi.spectating()) return;
             var id = e.getOverlay().id();
-            // spectators get a clean view: no vanilla spectator bar, no chat
+            // Keep the spectator HUD clear during play and allow command history while chat is open.
             if (id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
-                    || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CHAT_PANEL.id())
+                    || (id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CHAT_PANEL.id())
+                        && !(Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen))
                     || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.RECORD_OVERLAY.id())
                     || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ITEM_NAME.id()))
                 e.setCanceled(true);
@@ -142,7 +145,7 @@ public final class ClientEvents {
         public static void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent e) {
             var sound = e.getSound();
             if (sound != null && sound.getSource() == net.minecraft.sounds.SoundSource.MUSIC
-                    && !"witherrequiem".equals(sound.getLocation().getNamespace()) && ClientHooks.cinematicActive())
+                    && !"witherrequiem".equals(sound.getLocation().getNamespace()) && (ClientHooks.cinematicActive() || DragonScene.playing()))
                 e.setSound(null);
         }
 
@@ -181,6 +184,7 @@ public final class ClientEvents {
             e.registerAboveAll("last_man", (gui, g, pt, w, h) -> {
                 if (Minecraft.getInstance().screen == null) {
                     Overlays.render(g, w, h);
+                    DragonScene.render(g, w, h);
                 }
                 if (SpectatorUi.spectating()) SpectatorUi.render(g, w, h);
             });
@@ -193,6 +197,7 @@ public final class ClientEvents {
         public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
             e.register(SpectatorUi.PREV);
             e.register(SpectatorUi.NEXT);
+            for (var key : GhostHud.KEYS) e.register(key);
         }
     }
 }

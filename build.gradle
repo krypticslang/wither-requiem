@@ -86,6 +86,13 @@ dependencies {
 // When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
 // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
 tasks.named('processResources', ProcessResources) {
+    // Minecraft falls back to en_us for each locale separately.
+    ['es_ar', 'es_cl', 'es_ec', 'es_mx', 'es_uy', 'es_ve'].each { locale ->
+        from('src/main/resources/assets/witherrequiem/lang/es_es.json') {
+            into 'assets/witherrequiem/lang'
+            rename { locale + '.json' }
+        }
+    }
     var replaceProperties = [
             minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
             forge_version: forge_version, forge_version_range: forge_version_range,

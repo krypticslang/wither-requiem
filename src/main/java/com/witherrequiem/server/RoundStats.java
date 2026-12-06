@@ -1,6 +1,7 @@
 package com.witherrequiem.server;
 
 import com.witherrequiem.net.Net;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +15,7 @@ import java.util.UUID;
 /** Per-session statistics (the world resets after a wipe, so they live only in memory). Server thread only. */
 public final class RoundStats {
     private static final class P {
-        String name; float damage; final long joined = System.nanoTime(); long died = -1; String cause = "";
+        String name; float damage; final long joined = System.nanoTime(); long died = -1; Component cause = Component.empty();
         P(String n) { name = n; }
     }
 
@@ -26,8 +27,8 @@ public final class RoundStats {
 
     public static void join(ServerPlayer p) { PLAYERS.computeIfAbsent(p.getUUID(), k -> new P(p.getGameProfile().getName())).name = p.getGameProfile().getName(); }
     public static void damage(UUID id, float amount) { P p = PLAYERS.get(id); if (p != null) p.damage += amount; markStorm(); }
-    public static void died(UUID id, String cause) { P p = PLAYERS.get(id); if (p != null) { p.died = System.nanoTime(); p.cause = cause; } }
-    public static void revived(UUID id) { P p = PLAYERS.get(id); if (p != null) { p.died = -1; p.cause = ""; } }
+    public static void died(UUID id, Component cause) { P p = PLAYERS.get(id); if (p != null) { p.died = System.nanoTime(); p.cause = cause; } }
+    public static void revived(UUID id) { P p = PLAYERS.get(id); if (p != null) { p.died = -1; p.cause = Component.empty(); } }
     public static void stormPhase(int phase) { markStorm(); maxPhase = Math.max(maxPhase, phase); }
     public static void markStorm() { if (stormSeen < 0) stormSeen = System.nanoTime(); }
     public static void reset() { PLAYERS.clear(); stormSeen = -1; maxPhase = 0; }

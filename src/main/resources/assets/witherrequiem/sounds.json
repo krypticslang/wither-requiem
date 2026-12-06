@@ -36,5 +36,13 @@
     "sounds": [
       "witherrequiem:press_microphone"
     ]
+  },
+  "dragon_battle": {
+    "sounds": [
+      {
+        "name": "witherrequiem:dragon_battle",
+        "stream": true
+      }
+    ]
   }
 }

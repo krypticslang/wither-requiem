@@ -1,5 +1,6 @@
 package com.witherrequiem.client;
 
+import net.minecraft.client.resources.language.I18n;
 import com.witherrequiem.net.Net;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,7 +23,7 @@ public class GameOverScreen extends Screen {
     private final long start = System.nanoTime();
 
     public GameOverScreen(Net.GameOverMsg data, Screen previous, boolean dramatic) {
-        super(Component.literal("Game Over"));
+        super(Component.translatable("deathScreen.title.hardcore"));
         this.dramatic = dramatic;
         this.revealed = !dramatic; // the wipe screen hides the numbers until asked
         this.data = data;
@@ -32,11 +33,11 @@ public class GameOverScreen extends Screen {
     @Override
     protected void init() {
         int bw = 130, gap = 8;
-        revealBtn = addRenderableWidget(Button.builder(Component.literal("VER ESTADÍSTICAS"), b -> {
+        revealBtn = addRenderableWidget(Button.builder(Component.translatable("witherrequiem.stats.show"), b -> {
             revealed = true; revealStart = System.nanoTime(); b.visible = false;
         }).bounds(width / 2 - bw - gap / 2, height - 28, bw, 20).build());
         revealBtn.visible = !revealed;
-        addRenderableWidget(Button.builder(Component.literal("CONTINUAR"), b -> minecraft.setScreen(previous))
+        addRenderableWidget(Button.builder(Component.translatable("witherrequiem.stats.continue"), b -> minecraft.setScreen(previous))
                 .bounds(revealed ? width / 2 - bw / 2 : width / 2 + gap / 2, height - 28, bw, 20).build());
     }
 
@@ -57,10 +58,10 @@ public class GameOverScreen extends Screen {
             Fx.scanlines(g, width, height, t, .05f);
             int bar = (int) (height * .05f * Fx.inOut(Fx.prog(t, 0, 1f)));
             g.fill(0, 0, width, bar, 0xFF000000); g.fill(0, height - bar, width, height, 0xFF000000);
-            Fx.staggerText(g, font, "TODO ESTÁ PERDIDO", cx, 20, 2.6f, 0xF05BFF, 1f, t, .3f, .07f, 14, width * .9f, t < 2.2f ? 1.2f : (Fx.rnd((int) (t * 2)) > .9f ? 1f : 0f));
+            Fx.staggerText(g, font, I18n.get("witherrequiem.stats.lost"), cx, 20, 2.6f, 0xF05BFF, 1f, t, .3f, .07f, 14, width * .9f, t < 2.2f ? 1.2f : (Fx.rnd((int) (t * 2)) > .9f ? 1f : 0f));
         } else {
             Fx.vignette(g, width, height, 0x4A0A6A, in * .6f);
-            Fx.textFit(g, font, "ESTADÍSTICAS", cx, 18, 1.8f, 0xC77DFF, in, true, width * .9f);
+            Fx.textFit(g, font, I18n.get("witherrequiem.stats.title"), cx, 18, 1.8f, 0xC77DFF, in, true, width * .9f);
         }
 
         // storm column (left) and players (right)
@@ -68,19 +69,19 @@ public class GameOverScreen extends Screen {
         float u = !revealed ? -1 : (revealStart < 0 ? t : (System.nanoTime() - revealStart) / 1e9f);
         float a = Fx.prog(u, .8f, .6f);
         if (!revealed) {
-            Fx.textFit(g, font, "Nadie sobrevivió.", cx, height / 2f - 6, 1.4f, 0xB8A8C8, Fx.prog(t, 2f, 1f), true, width * .9f);
-            Fx.textFit(g, font, "La Tormenta recuerda cada nombre.", cx, height / 2f + 10, 1f, 0x8A7A9B, Fx.prog(t, 3.2f, 1f), true, width * .9f);
+            Fx.textFit(g, font, I18n.get("witherrequiem.stats.none"), cx, height / 2f - 6, 1.4f, 0xB8A8C8, Fx.prog(t, 2f, 1f), true, width * .9f);
+            Fx.textFit(g, font, I18n.get("witherrequiem.stats.remembers"), cx, height / 2f + 10, 1f, 0x8A7A9B, Fx.prog(t, 3.2f, 1f), true, width * .9f);
         }
-        if (revealed) Fx.textFit(g, font, "TORMENTA WITHER", left + 55, top, 1.1f, 0xC77DFF, a, true, 130);
+        if (revealed) Fx.textFit(g, font, I18n.get("witherrequiem.storm").toUpperCase(Locale.ROOT), left + 55, top, 1.1f, 0xC77DFF, a, true, 130);
         if (!revealed) { /* hidden until requested */ } else if (data.storm().present()) {
-            line(g, "Fase", data.storm().phase() + " / " + data.storm().maxPhase(), left, top + 14, a);
-            line(g, "Vida restante", data.storm().hpPercent() + "%", left, top + 26, a);
-            line(g, "Duración del combate", time(data.storm().fightSeconds()), left, top + 38, a);
+            line(g, I18n.get("witherrequiem.stats.phase"), data.storm().phase() + " / " + data.storm().maxPhase(), left, top + 14, a);
+            line(g, I18n.get("witherrequiem.stats.health"), data.storm().hpPercent() + "%", left, top + 26, a);
+            line(g, I18n.get("witherrequiem.stats.duration"), time(data.storm().fightSeconds()), left, top + 38, a);
             int bw = 110, filled = bw * data.storm().hpPercent() / 100;
             g.fill(left, top + 52, left + bw, top + 56, Fx.argb(0x3A1B52, a));
             g.fill(left, top + 52, left + filled, top + 56, Fx.argb(0xE04BFF, a));
         } else {
-            Fx.text(g, font, "Nunca despertó.", left + 55, top + 16, 1f, 0x8A7A9B, a, false);
+            Fx.text(g, font, I18n.get("witherrequiem.stats.sleep"), left + 55, top + 16, 1f, 0x8A7A9B, a, false);
         }
 
         int n = Math.min(data.players().size(), 6);
@@ -99,10 +100,10 @@ public class GameOverScreen extends Screen {
             else Fx.head(g, p.id(), p.name(), px + 8, y + (rowH - 4) / 2 - 8, 16, ra);
             int tx = px + 46;
             Fx.text(g, font, p.name().toUpperCase(Locale.ROOT), tx + font.width(p.name()) / 2f, y + 8, 1f, 0xF1E4FF, ra, true);
-            Fx.text(g, font, "Daño a la Tormenta: " + p.damage() + "   Sobrevivió: " + time(p.aliveSeconds()),
-                    tx + font.width("Daño a la Tormenta: " + p.damage() + "   Sobrevivió: " + time(p.aliveSeconds())) / 2f, y + 19, .85f, 0xC77DFF, ra, false);
-            if (p.dead() && !p.cause().isEmpty())
-                Fx.textFit(g, font, p.cause(), tx + (pw - 50) / 2f, y + 29, .8f, 0x8A7A9B, ra, false, pw - 52);
+            String summary = I18n.get("witherrequiem.stats.player", p.damage(), time(p.aliveSeconds()));
+            Fx.textFit(g, font, summary, tx + (pw - 50) / 2f, y + 19, .85f, 0xC77DFF, ra, false, pw - 52);
+            if (p.dead())
+                Fx.textFit(g, font, p.cause().getString(), tx + (pw - 50) / 2f, y + 29, .8f, 0x8A7A9B, ra, false, pw - 52);
         }
         super.render(g, mx, my, pt);
     }

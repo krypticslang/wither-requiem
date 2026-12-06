@@ -1,5 +1,6 @@
 package com.witherrequiem.client;
 
+import net.minecraft.client.resources.language.I18n;
 import com.witherrequiem.death.DeathInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -56,7 +57,7 @@ public final class DeathBanner {
         float tx0 = x0 + ph * .95f, tx1 = x1 - 5 * unit, tc = (tx0 + tx1) / 2f, room = tx1 - tx0;
         float slide = (1 - Fx.outCubic(Fx.prog(t, .25f, .5f))) * 10 * unit;
         float glitch = t < .9f ? 1f : 0f;
-        Fx.textFit(g, f, "UN JUGADOR HA CAÍDO", tc + slide, y + ph * .17f, .75f * unit, 0xA894C0, alpha * Fx.prog(t, .2f, .4f), false, room);
+        Fx.textFit(g, f, I18n.get("witherrequiem.death.fallen"), tc + slide, y + ph * .17f, .75f * unit, 0xA894C0, alpha * Fx.prog(t, .2f, .4f), false, room);
         Fx.glitchText(g, f, info().victimName.toUpperCase(Locale.ROOT), tc, y + ph * .42f, Math.min(1.15f * unit, room / Math.max(1, f.width(info().victimName)) * .95f), 0xF1E4FF, alpha * Fx.prog(t, .2f, .3f), t, glitch);
         Fx.textFit(g, f, info().vanillaMessage.getString(), tc - slide, y + ph * .72f, .8f * unit, 0xD9C7EE, alpha * Fx.prog(t, .5f, .5f), false, room);
     }

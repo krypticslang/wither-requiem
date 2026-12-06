@@ -1,5 +1,6 @@
 package com.witherrequiem.client;
 
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -68,7 +69,7 @@ public final class LastManRenderer {
         g.fillGradient((int) (w / 2 - lineW / 2), (int) (cy - 22 * unit), (int) (w / 2), (int) (cy - 22 * unit) + 1, Fx.argb(0xB06BE8, 0), Fx.argb(0xB06BE8, master * .8f));
         g.fillGradient((int) (w / 2), (int) (cy - 22 * unit), (int) (w / 2 + lineW / 2), (int) (cy - 22 * unit) + 1, Fx.argb(0xB06BE8, master * .8f), Fx.argb(0xB06BE8, 0));
 
-        Fx.textFit(g, f, "EL ÚLTIMO SUPERVIVIENTE", w / 2f, cy - 30 * unit, 1.2f * unit, 0xC77DFF, Fx.prog(t, 3.2f, 1.2f) * master, true, w * .85f);
+        Fx.textFit(g, f, I18n.get("witherrequiem.last.title"), w / 2f, cy - 30 * unit, 1.2f * unit, 0xC77DFF, Fx.prog(t, 3.2f, 1.2f) * master, true, w * .85f);
 
         String shown = name.toUpperCase(Locale.ROOT);
         float nameStart = 4.4f;
@@ -77,9 +78,9 @@ public final class LastManRenderer {
         Fx.staggerText(g, f, shown, w / 2f, cy, 3.2f * unit, 0xE6D8F5, master, t, nameStart, .12f, 10 * unit, w * .85f, glitch);
         if (t > nameStart && t < nameStart + .35f) g.fill(0, bar, w, h - bar, Fx.argb(0xE6D8FF, (1 - (t - nameStart) / .35f) * .18f * master));
 
-        Fx.textFit(g, f, me ? "Estás solo." : name + " está solo.", w / 2f, cy + 24 * unit, 1.4f * unit, 0xB8A8C8, Fx.prog(t, 8f, 1.5f) * master, true, w * .85f);
-        Fx.textFit(g, f, "Nadie vendrá a ayudarte.", w / 2f, cy + 38 * unit, 1.1f * unit, 0x8A7A9B, Fx.prog(t, 10.5f, 1.5f) * master, true, w * .85f);
-        Fx.textFit(g, f, "Todo está perdido.", w / 2f, cy + 52 * unit, 1.1f * unit, 0x8E3BC0, Fx.prog(t, 13f, 1.2f) * master, true, w * .85f);
+        Fx.textFit(g, f, me ? I18n.get("witherrequiem.last.you") : I18n.get("witherrequiem.last.other", name), w / 2f, cy + 24 * unit, 1.4f * unit, 0xB8A8C8, Fx.prog(t, 8f, 1.5f) * master, true, w * .85f);
+        Fx.textFit(g, f, I18n.get("witherrequiem.last.help"), w / 2f, cy + 38 * unit, 1.1f * unit, 0x8A7A9B, Fx.prog(t, 10.5f, 1.5f) * master, true, w * .85f);
+        Fx.textFit(g, f, I18n.get("witherrequiem.last.lost"), w / 2f, cy + 52 * unit, 1.1f * unit, 0x8E3BC0, Fx.prog(t, 13f, 1.2f) * master, true, w * .85f);
         g.pose().popPose();
 
         if (t > 12.5f && Fx.rnd((int) (t * 14)) > .93f) g.fill(0, bar, w, h - bar, Fx.argb(0x000000, .3f * master));

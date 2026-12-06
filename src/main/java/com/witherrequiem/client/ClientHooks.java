@@ -83,7 +83,12 @@ public final class ClientHooks {
         gameOverAt = System.nanoTime() + 3_500_000_000L;
     }
 
-    public static void onTargets(List<Net.Target> t) { SpectatorUi.setTargets(t); }
+    public static void onTargets(Net.TargetsMsg msg) { SpectatorUi.setTargets(msg); }
+
+    public static void onFeedback(net.minecraft.network.chat.Component text) { GhostHud.feedback(text); }
+    public static void perks(Net.PerkState state) { GhostHud.state(state); }
+    public static void visual(Net.SpiritVisual msg) { SpiritVisuals.add(msg); }
+    public static void dragon(boolean active) { DragonScene.set(active); }
 
     public static void reset() {
         pendingDeath = null;
@@ -93,6 +98,6 @@ public final class ClientHooks {
         DeathBanner.clear();
         PhaseBanner.clear();
         VictoryRenderer.stop();
-        SpectatorUi.reset();
+        SpectatorUi.reset(); GhostHud.reset(); SpiritVisuals.reset(); DragonScene.set(false);
     }
 }

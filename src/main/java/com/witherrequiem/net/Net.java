@@ -4,6 +4,10 @@ import com.witherrequiem.WitherRequiem;
 import com.witherrequiem.client.ClientHooks;
 import com.witherrequiem.death.DeathInfo;
 import com.witherrequiem.server.ServerSpectate;
+import com.witherrequiem.GhostPerk;
+import com.witherrequiem.server.GhostPerks;
+import com.witherrequiem.server.Possession;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
@@ -20,9 +24,9 @@ import java.util.UUID;
 import com.witherrequiem.client.SpeakerHud;
 import java.util.function.Supplier;
 
-/** Channel: the server decides everything; the only client-to-server packet is a validated spectate request. */
+/** Server-authoritative spectator actions and cinematic updates. */
 public final class Net {
-    private static final String VERSION = "3";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WitherRequiem.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -42,6 +46,13 @@ public final class Net {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(7, SpectateMsg.class, SpectateMsg::encode, SpectateMsg::decode, SpectateMsg::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        var toServer = Optional.of(NetworkDirection.PLAY_TO_SERVER);
+        CHANNEL.registerMessage(10, PerkCast.class, PerkCast::encode, PerkCast::decode, PerkCast::handle, toServer);
+        CHANNEL.registerMessage(11, PerkFeedback.class, PerkFeedback::encode, PerkFeedback::decode, PerkFeedback::handle, toClient);
+        CHANNEL.registerMessage(12, PerkState.class, PerkState::encode, PerkState::decode, PerkState::handle, toClient);
+        CHANNEL.registerMessage(13, PilotInput.class, PilotInput::encode, PilotInput::decode, PilotInput::handle, toServer);
+        CHANNEL.registerMessage(14, SpiritVisual.class, SpiritVisual::encode, SpiritVisual::decode, SpiritVisual::handle, toClient);
+        CHANNEL.registerMessage(15, DragonSong.class, DragonSong::encode, DragonSong::decode, DragonSong::handle, toClient);
     }
 
     private static void client(Supplier<NetworkEvent.Context> c, Runnable r) {
@@ -104,7 +115,7 @@ public final class Net {
     }
 
     public record StormStat(boolean present, int phase, int maxPhase, int hpPercent, int fightSeconds) {}
-    public record PlayerStat(UUID id, String name, int damage, int aliveSeconds, boolean dead, String cause) {}
+    public record PlayerStat(UUID id, String name, int damage, int aliveSeconds, boolean dead, Component cause) {}
 
     public record GameOverMsg(StormStat storm, List<PlayerStat> players) {
         void encode(FriendlyByteBuf b) {
@@ -113,7 +124,7 @@ public final class Net {
             b.writeVarInt(players.size());
             for (PlayerStat p : players) {
                 b.writeUUID(p.id()); b.writeUtf(p.name(), 64); b.writeVarInt(p.damage()); b.writeVarInt(p.aliveSeconds());
-                b.writeBoolean(p.dead()); b.writeUtf(p.cause(), 256);
+                b.writeBoolean(p.dead()); b.writeComponent(p.cause());
             }
         }
         static GameOverMsg decode(FriendlyByteBuf b) {
@@ -121,27 +132,79 @@ public final class Net {
             int n = Math.min(b.readVarInt(), 32);
             List<PlayerStat> l = new ArrayList<>();
             for (int i = 0; i < n; i++)
-                l.add(new PlayerStat(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(256)));
+                l.add(new PlayerStat(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readComponent()));
             return new GameOverMsg(s, l);
         }
         void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.onGameOver(this)); }
     }
 
     /** kind: 0 = player, 1 = Wither Storm. */
-    public record Target(int entityId, UUID id, String name, int kind, int hp, int stormDist) {}
+    public record Target(int entityId, UUID id, String name, int kind, int hp, int stormDist, ResourceLocation dimension, int maxHp, int absorption) {}
 
     public record TargetsMsg(List<Target> targets) {
         void encode(FriendlyByteBuf b) {
             b.writeVarInt(targets.size());
-            for (Target t : targets) { b.writeVarInt(t.entityId()); b.writeUUID(t.id()); b.writeUtf(t.name(), 64); b.writeByte(t.kind()); b.writeVarInt(t.hp()); b.writeVarInt(t.stormDist() + 1); }
+            for (Target t : targets) { b.writeVarInt(t.entityId()); b.writeUUID(t.id()); b.writeUtf(t.name(), 64); b.writeByte(t.kind()); b.writeVarInt(t.hp()); b.writeVarInt(t.stormDist() + 1);
+                b.writeResourceLocation(t.dimension()); b.writeVarInt(t.maxHp()); b.writeVarInt(t.absorption()); }
         }
         static TargetsMsg decode(FriendlyByteBuf b) {
-            int n = Math.min(b.readVarInt(), 64);
-            List<Target> l = new ArrayList<>();
-            for (int i = 0; i < n; i++) l.add(new Target(b.readVarInt(), b.readUUID(), b.readUtf(64), b.readByte(), b.readVarInt(), b.readVarInt() - 1));
-            return new TargetsMsg(l);
+            return new TargetsMsg(b.readList(buf -> new Target(buf.readVarInt(), buf.readUUID(), buf.readUtf(64),
+                    buf.readByte(), buf.readVarInt(), buf.readVarInt() - 1, buf.readResourceLocation(), buf.readVarInt(), buf.readVarInt())));
         }
-        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.onTargets(targets)); }
+        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.onTargets(this)); }
+    }
+
+    public record PerkCast(GhostPerk perk, int target, float yaw, float pitch) {
+        public PerkCast(GhostPerk perk, int target) { this(perk, target, 0, 0); }
+        void encode(FriendlyByteBuf b) { b.writeEnum(perk); b.writeVarInt(target); b.writeFloat(yaw); b.writeFloat(pitch); }
+        static PerkCast decode(FriendlyByteBuf b) { return new PerkCast(b.readEnum(GhostPerk.class), b.readVarInt(), b.readFloat(), b.readFloat()); }
+        void handle(Supplier<NetworkEvent.Context> c) {
+            var ctx = c.get();
+            ctx.enqueueWork(() -> { if (ctx.getSender() != null) GhostPerks.cast(ctx.getSender(), perk, target, yaw, pitch); });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    public record PilotInput(int keys, float yaw, float pitch) {
+        void encode(FriendlyByteBuf b) { b.writeByte(keys); b.writeFloat(yaw); b.writeFloat(pitch); }
+        static PilotInput decode(FriendlyByteBuf b) { return new PilotInput(b.readUnsignedByte(), b.readFloat(), b.readFloat()); }
+        void handle(Supplier<NetworkEvent.Context> c) {
+            var ctx = c.get();
+            ctx.enqueueWork(() -> { if (ctx.getSender() != null) Possession.input(ctx.getSender(), keys, yaw, pitch); });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    public record PerkFeedback(Component text) {
+        void encode(FriendlyByteBuf b) { b.writeComponent(text); }
+        static PerkFeedback decode(FriendlyByteBuf b) { return new PerkFeedback(b.readComponent()); }
+        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.onFeedback(text)); }
+    }
+
+    public record PerkState(boolean eligible, int[] cooldowns, int pilotId, int pilotTicks) {
+        void encode(FriendlyByteBuf b) {
+            b.writeBoolean(eligible);
+            for (int seconds : cooldowns) b.writeVarInt(seconds);
+            b.writeVarInt(pilotId); b.writeVarInt(pilotTicks);
+        }
+        static PerkState decode(FriendlyByteBuf b) {
+            boolean ok = b.readBoolean(); int[] seconds = new int[GhostPerk.values().length];
+            for (int i = 0; i < seconds.length; i++) seconds[i] = b.readVarInt();
+            return new PerkState(ok, seconds, b.readVarInt(), b.readVarInt());
+        }
+        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.perks(this)); }
+    }
+
+    public record SpiritVisual(int entity, int kind, int ticks) {
+        void encode(FriendlyByteBuf b) { b.writeVarInt(entity); b.writeByte(kind); b.writeVarInt(ticks); }
+        static SpiritVisual decode(FriendlyByteBuf b) { return new SpiritVisual(b.readVarInt(), b.readByte(), b.readVarInt()); }
+        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.visual(this)); }
+    }
+
+    public record DragonSong(boolean active) {
+        void encode(FriendlyByteBuf b) { b.writeBoolean(active); }
+        static DragonSong decode(FriendlyByteBuf b) { return new DragonSong(b.readBoolean()); }
+        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.dragon(active)); }
     }
 
     public record SpectateMsg(int entityId) {

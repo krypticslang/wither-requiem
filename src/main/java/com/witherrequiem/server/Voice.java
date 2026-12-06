@@ -1,6 +1,7 @@
 package com.witherrequiem.server;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 
 import java.util.Map;
 import java.util.UUID;
@@ -99,17 +100,22 @@ public final class Voice {
     public static void setEnabled(boolean on) { enabled = on; }
 
     /** One line per online player: proves whether the server receives their microphone and what state we think they are in. */
-    public static java.util.List<String> status(net.minecraft.server.MinecraftServer server) {
-        java.util.List<String> out = new java.util.ArrayList<>();
+    public static java.util.List<Component> status(net.minecraft.server.MinecraftServer server) {
+        java.util.List<Component> out = new java.util.ArrayList<>();
         long now = System.nanoTime();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Long t = MIC_SEEN.get(p.getUUID());
-            String mic = t == null ? "nunca" : String.format("hace %.1f s", (now - t) / 1e9);
-            out.add(p.getGameProfile().getName() + ": fantasma=" + isGhost(p) + " (muerto=" + ServerEvents.isDead(p.getUUID())
-                    + ", espectador=" + p.isSpectator() + ")  radio=" + hasRadio(p) + "  último audio recibido: " + mic);
+            Component mic = t == null ? Component.translatable("witherrequiem.voice.never")
+                    : Component.translatable("witherrequiem.voice.ago", String.format(java.util.Locale.ROOT, "%.1f", (now - t) / 1e9));
+            out.add(Component.translatable("witherrequiem.voice.status", p.getGameProfile().getName(), isGhost(p),
+                    ServerEvents.isDead(p.getUUID()), p.isSpectator(), hasRadio(p), mic));
         }
-        out.add("Plugin de voz: " + (enabled ? "ACTIVO" : "DESACTIVADO (paso directo)"));
+        out.add(pluginStatus());
         return out;
+    }
+
+    static Component pluginStatus() {
+        return Component.translatable(enabled ? "witherrequiem.voice.active" : "witherrequiem.voice.disabled");
     }
 
     public static void clearRadios() { RADIOS.clear(); }

@@ -1,5 +1,6 @@
 package com.witherrequiem.client;
 
+import net.minecraft.client.resources.language.I18n;
 import com.witherrequiem.death.DeathInfo;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -36,7 +37,7 @@ public class CinematicDeathScreen extends Screen {
     private CameraType previousCamera;
 
     public CinematicDeathScreen(DeathInfo info, boolean hardcore) {
-        super(Component.literal("Death"));
+        super(Component.translatable("deathScreen.title"));
         this.info = info;
         this.hardcore = hardcore;
     }
@@ -68,9 +69,9 @@ public class CinematicDeathScreen extends Screen {
         // vanilla positions: Respawn at h/4+72, Title Screen at h/4+96, 200x20
         int bw = Math.min(200, width - 20), x = width / 2 - bw / 2;
         addRenderableWidget(new FxButton(x, height / 4 + 72, bw, 20,
-                hardcore ? "ESPECTAR" : "REAPARECER", true, b -> beginOutro()));
-        addRenderableWidget(new FxButton(x, height / 4 + 96, bw, 20, "MENÚ PRINCIPAL", false, b -> confirmTitle()));
-        addRenderableWidget(new FxButton(x, height / 4 + 120, bw, 20, "ESTADÍSTICAS", false, b -> requestStats()));
+                hardcore ? I18n.get("witherrequiem.death.spectate") : I18n.get("witherrequiem.death.respawn"), true, b -> beginOutro()));
+        addRenderableWidget(new FxButton(x, height / 4 + 96, bw, 20, I18n.get("witherrequiem.death.menu"), false, b -> confirmTitle()));
+        addRenderableWidget(new FxButton(x, height / 4 + 120, bw, 20, I18n.get("witherrequiem.stats.title"), false, b -> requestStats()));
     }
 
     private void requestStats() {
@@ -139,7 +140,7 @@ public class CinematicDeathScreen extends Screen {
         g.fill(0, height - bar, width, height, Fx.argb(0x000000, 1f));
 
         // title slams in from huge, with echoes, then drifts and glitches
-        String title = hardcore ? "¡FIN DEL JUEGO!" : "¡HAS MUERTO!";
+        String title = hardcore ? I18n.get("witherrequiem.death.hardcore") : I18n.get("witherrequiem.death.title");
         float tp2 = Fx.prog(t, .05f, .4f);
         float sc = Fx.lerp(6f, 2.7f, Fx.outCubic(tp2)) + Math.min(.12f, t * .02f);
         float titleAlpha = (tp2 > 0 ? 1 : 0) * master;
@@ -177,7 +178,7 @@ public class CinematicDeathScreen extends Screen {
 
         if (info != null) {
             int shown = (int) (info.score * Fx.outCubic(Fx.prog(t, 2.2f, 1f)));
-            Fx.text(g, font, "Puntuación: " + shown, cx, 106, 1f, 0xC77DFF, Fx.prog(t, 2.2f, .6f) * master, true);
+            Fx.text(g, font, I18n.get("witherrequiem.death.score", shown), cx, 106, 1f, 0xC77DFF, Fx.prog(t, 2.2f, .6f) * master, true);
         }
         g.pose().popPose();
 

@@ -5,6 +5,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 
 import java.util.List;
@@ -17,13 +19,19 @@ public final class SpectatorUi {
 
     private static List<Net.Target> targets = List.of();
     private static long dissolveStart = -1, openedAt = -1;
-    private static boolean autoPicked;
 
     private SpectatorUi() {}
 
-    public static void setTargets(List<Net.Target> t) { targets = t; }
+    public static void setTargets(Net.TargetsMsg msg) {
+        targets = msg.targets();
+        SurvivorTarget.update(targets);
+    }
 
-    public static void reset() { targets = List.of(); dissolveStart = -1; openedAt = -1; autoPicked = false; }
+    public static void reset() {
+        targets = List.of(); dissolveStart = -1; openedAt = -1;
+        SurvivorTarget.reset();
+        TargetOutline.restore();
+    }
 
     public static boolean spectating() {
         Minecraft mc = Minecraft.getInstance();
@@ -61,12 +69,15 @@ public final class SpectatorUi {
     /** Called every client tick while spectating. */
     public static void tick() {
         if (openedAt < 0) openedAt = System.nanoTime();
+        GhostHud.tick();
+        if (GhostHud.piloting()) {
+            while (PREV.consumeClick()) {}
+            while (NEXT.consumeClick()) {}
+            return;
+        }
         while (PREV.consumeClick()) cycle(-1);
         while (NEXT.consumeClick()) cycle(1);
-        if (!autoPicked && !targets.isEmpty() && System.nanoTime() - openedAt > 1_200_000_000L) {
-            autoPicked = true;
-            if (currentIndex() < 0) select(0);
-        }
+
     }
 
     private static String keyLabel(KeyMapping k) {
@@ -90,21 +101,21 @@ public final class SpectatorUi {
         float cx = w / 2f, by = h - 48 * unit + (1 - in) * 50 * unit;
         g.fillGradient(0, (int) (by - 12 * unit), w, h, Fx.argb(0x000000, 0), Fx.argb(0x10021A, .55f * in));
 
-        Fx.outlined(g, f, "ESPECTANDO", cx, by, .7f * unit, 0xB48CE0, in, w * .5f);
-        String name = idx >= 0 ? targets.get(idx).name() : (targets.isEmpty() ? "Sin objetivos" : "Cámara libre");
+        GhostHud.render(g,w,h);
+        Fx.outlined(g, f, I18n.get("witherrequiem.spectator.title"), cx, by, .7f * unit, 0xB48CE0, in, w * .5f);
+        String name;
+        if (idx < 0) name = targets.isEmpty() ? I18n.get("witherrequiem.spectator.empty") : I18n.get("witherrequiem.spectator.free");
+        else name = targets.get(idx).kind() == 1 ? I18n.get("witherrequiem.storm") : targets.get(idx).name();
+        if (GhostHud.piloting() && mc.getCameraEntity() != null) name = mc.getCameraEntity().getDisplayName().getString();
         float room = w * .4f;
         Fx.outlined(g, f, name.toUpperCase(), cx, by + 10 * unit, 1.3f * unit, 0xFFFFFF, in, room);
         if (idx >= 0) {
             var tg = targets.get(idx);
-            String info;
-            int color = 0xD9C7EE;
-            if (tg.kind() == 1) info = "Vida de la Tormenta: " + tg.hp() + "%";
-            else if (tg.stormDist() < 0) info = "Vida " + tg.hp() + "  ·  Sin rastro de la Tormenta";
-            else {
-                info = "Vida " + tg.hp() + "  ·  Tormenta a " + tg.stormDist() + " bloques";
-                if (tg.stormDist() < 48) color = 0xFF7AB8;
-            }
-            Fx.outlined(g, f, info, cx, by + 19 * unit, .85f * unit, color, in, w * .6f);
+            if (tg.kind() == 1)
+                Fx.outlined(g,f,I18n.get("witherrequiem.spectator.storm_health",tg.hp()),cx,by+19*unit,.85f*unit,0xD9C7EE,in,w*.6f);
+            else if (tg.stormDist() >= 0)
+                Fx.outlined(g,f,I18n.get("witherrequiem.target.storm_distance",tg.stormDist()),cx,by+19*unit,.85f*unit,
+                        tg.stormDist()<48 ? 0xFF7AB8 : 0xD9C7EE,in,w*.6f);
             Fx.outlined(g, f, (idx + 1) + " / " + targets.size(), cx, by - 8 * unit, .6f * unit, 0x9A86B5, in, w * .2f);
         }
         float side = Math.min(w * .22f, 70 * unit + room * .25f);

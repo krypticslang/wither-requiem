@@ -13,10 +13,14 @@ public final class FadingMusic extends AbstractTickableSoundInstance {
     private long outStart = -1;
 
     public FadingMusic(SoundEvent event, float peak, float fadeInSec, float fadeOutSec) {
+        this(event, peak, fadeInSec, fadeOutSec, false);
+    }
+
+    public FadingMusic(SoundEvent event, float peak, float fadeInSec, float fadeOutSec, boolean loop) {
         super(event, SoundSource.MUSIC, RandomSource.create());
         this.peak = peak; this.fadeInSec = fadeInSec; this.fadeOutSec = fadeOutSec;
         this.volume = 0.001f;
-        this.looping = false;
+        this.looping = loop;
         this.relative = true;
         this.attenuation = SoundInstance.Attenuation.NONE;
     }
