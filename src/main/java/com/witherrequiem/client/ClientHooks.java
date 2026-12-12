@@ -87,7 +87,8 @@ public final class ClientHooks {
 
     public static void onFeedback(net.minecraft.network.chat.Component text) { GhostHud.feedback(text); }
     public static void perks(Net.PerkState state) { GhostHud.state(state); }
-    public static void visual(Net.SpiritVisual msg) { SpiritVisuals.add(msg); }
+    public static void visual(Net.SpiritVisual msg) { if (msg.kind() == 3) ParrotDance.set(msg.entity(), msg.ticks() > 0); else SpiritVisuals.add(msg); }
+    public static void zone(Net.ToxinZone msg) { SpiritVisuals.addZone(msg); }
     public static void dragon(boolean active) { DragonScene.set(active); }
 
     public static void reset() {

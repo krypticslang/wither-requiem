@@ -16,7 +16,7 @@ import java.nio.file.Files;
 @Mod.EventBusSubscriber(modid="witherrequiem", value=Dist.CLIENT)
 public final class GhostControls {
     private static final IKeyConflictContext SPECTATOR = new IKeyConflictContext() {
-        public boolean isActive() { return Minecraft.getInstance().screen == null && SpectatorUi.spectating(); }
+        public boolean isActive() { return Minecraft.getInstance().screen == null && (SpectatorUi.spectating() || GhostHud.piloting()); }
         public boolean conflicts(IKeyConflictContext other) { return other == this; }
     };
     static KeyMapping binding(String name, int number) {
@@ -62,10 +62,19 @@ public final class GhostControls {
             if (action == InputConstants.PRESS) GhostHud.press(i);
             return;
         }
+        if (GhostHud.armed() && (mc.options.keyAttack.isActiveAndMatches(input) || mc.options.keyUse.isActiveAndMatches(input))) {
+            while (mc.options.keyAttack.consumeClick()) {}
+            while (mc.options.keyUse.consumeClick()) {}
+            if (action == InputConstants.PRESS) {
+                if (mc.options.keyUse.isActiveAndMatches(input) && GhostHud.armedCycles()) SurvivorTarget.cycle(); // right click picks the next survivor
+                else GhostHud.fireArmed(); // a click confirms what the key armed
+            }
+            return;
+        }
         if (!mc.options.keyUse.isActiveAndMatches(input)) return;
         while (mc.options.keyUse.consumeClick()) {}
         if (action != InputConstants.PRESS) return;
-        if (GhostHud.piloting()) Net.CHANNEL.sendToServer(new Net.PilotInput(128, mc.player.getYRot(), mc.player.getXRot()));
+        if (GhostHud.piloting()) Net.CHANNEL.sendToServer(new Net.PilotInput(mc.player.isShiftKeyDown() && GhostHud.hasSecondMove() ? 64 : 128, mc.player.getYRot(), mc.player.getXRot()));
         else SurvivorTarget.cycle();
     }
 

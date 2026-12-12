@@ -69,6 +69,7 @@ public final class ClientEvents {
                 mc.setScreen(new GameOverScreen(data, mc.screen, true));
             }
             if (SpectatorUi.spectating() && mc.screen == null) SpectatorUi.tick();
+            else if (GhostHud.piloting() && mc.screen == null) GhostHud.tick();
             else GhostHud.discardInput();
             DragonScene.tick();
             if (ClientHooks.cinematicActive()) mc.getMusicManager().stopPlaying();
@@ -76,8 +77,17 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void hideVanillaSpectatorBar(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre e) {
-            if (!SpectatorUi.spectating()) return;
             var id = e.getOverlay().id();
+            if (!SpectatorUi.spectating()) {
+                // Inside an animal there is no inventory: hide the hotbar and everything that belongs to it.
+                if (GhostHud.piloting() && (id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
+                        || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ITEM_NAME.id())
+                        || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.FOOD_LEVEL.id())
+                        || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.EXPERIENCE_BAR.id())
+                        || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.RECORD_OVERLAY.id())))
+                    e.setCanceled(true);
+                return;
+            }
             // Keep the spectator HUD clear during play and allow command history while chat is open.
             if (id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
                     || (id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CHAT_PANEL.id())
@@ -183,10 +193,12 @@ public final class ClientEvents {
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerAboveAll("last_man", (gui, g, pt, w, h) -> {
                 if (Minecraft.getInstance().screen == null) {
+                    EffectAura.render(g, w, h);
                     Overlays.render(g, w, h);
                     DragonScene.render(g, w, h);
                 }
                 if (SpectatorUi.spectating()) SpectatorUi.render(g, w, h);
+                else if (GhostHud.piloting()) GhostHud.render(g, w, h);
             });
         }
     }

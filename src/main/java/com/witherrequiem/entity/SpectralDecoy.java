@@ -25,7 +25,7 @@ public final class SpectralDecoy extends PathfinderMob {
         entityData.set(OWNER, Optional.of(player.getUUID()));
         moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
         setYHeadRot(player.getYHeadRot()); yBodyRot = player.yBodyRot;
-        setCustomName(player.getDisplayName().copy()); setCustomNameVisible(true);
+        setCustomName(player.getDisplayName().copy()); setCustomNameVisible(false); // a real player shows a name tag, the copy does not
         setPersistenceRequired();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             setItemSlot(slot, player.getItemBySlot(slot).copy()); setDropChance(slot, 0);
@@ -36,6 +36,10 @@ public final class SpectralDecoy extends PathfinderMob {
     @Override public void tick() {
         super.tick();
         if (!level().isClientSide && tickCount >= DURATION) discard();
+    }
+    @Override public void remove(RemovalReason reason) {
+        if (!level().isClientSide && (reason == RemovalReason.DISCARDED || reason == RemovalReason.KILLED)) com.witherrequiem.server.PerkFx.decoyGone(this);
+        super.remove(reason);
     }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

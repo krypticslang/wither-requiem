@@ -25,7 +25,7 @@ public final class ServerSpectate {
         Entity target = null;
         for (ServerLevel lvl : sender.server.getAllLevels()) { target = lvl.getEntity(entityId); if (target != null) break; }
         if (target == null || target == sender || !target.isAlive()) return;
-        boolean ok = Storms.isStorm(target) || (target instanceof ServerPlayer p && !p.isSpectator());
+        boolean ok = Storms.isStorm(target) || (target instanceof ServerPlayer p && !p.isSpectator() && !Possession.active(p));
         if (!ok) return;
         ServerLevel destination = (ServerLevel) target.level();
         // A dimension teleport resets the camera. Finish that move before attaching it.
@@ -35,12 +35,12 @@ public final class ServerSpectate {
     }
 
     public static void broadcastTargets(net.minecraft.server.MinecraftServer server) {
-        List<ServerPlayer> spectators = server.getPlayerList().getPlayers().stream().filter(ServerPlayer::isSpectator).toList();
+        List<ServerPlayer> spectators = server.getPlayerList().getPlayers().stream().filter(p -> p.isSpectator() || Possession.active(p)).toList();
         if (spectators.isEmpty()) return;
         List<Net.Target> targets = new ArrayList<>();
         var storm = Storms.find(server);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p.isSpectator() || !p.isAlive()) continue;
+            if (p.isSpectator() || Possession.active(p) || !p.isAlive()) continue;
             int dist = storm != null && storm.level() == p.level() ? (int) Math.sqrt(p.distanceToSqr(storm)) : -1;
             targets.add(new Net.Target(p.getId(), p.getUUID(), p.getGameProfile().getName(), 0, (int) Math.ceil(p.getHealth()), dist, p.level().dimension().location(),
                     (int)Math.ceil(p.getMaxHealth()), (int)Math.ceil(p.getAbsorptionAmount())));

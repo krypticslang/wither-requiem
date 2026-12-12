@@ -11,6 +11,8 @@ import java.util.*;
 
 final class SurvivorTarget {
     private static final ResourceLocation ICONS = new ResourceLocation("minecraft","textures/gui/icons.png");
+    private static final ResourceLocation TOXIC = new ResourceLocation("witherrequiem","textures/gui/toxin_icons.png");
+    private static final ResourceLocation GOLDEN = new ResourceLocation("witherrequiem","textures/gui/fortified_icons.png");
     private static List<Net.Target> roster = List.of();
     private static UUID selected;
 
@@ -51,6 +53,7 @@ final class SurvivorTarget {
         var mc = Minecraft.getInstance();
         var t = current();
         var player = tracked();
+        boolean sick = t != null && SpiritVisuals.toxic(t.entityId()), golden = t != null && SpiritVisuals.shielded(t.entityId());
         int hp = t == null ? 0 : t.hp(), max = t == null ? 0 : t.maxHp(), absorption = t == null ? 0 : t.absorption();
         if (player != null) {
             hp = (int)Math.ceil(player.getHealth());
@@ -64,12 +67,10 @@ final class SurvivorTarget {
         String name = t == null ? I18n.get("witherrequiem.target.none") : t.name();
         String title = I18n.get("witherrequiem.target.name", name);
         var use = mc.options.keyUse;
-        boolean rightClick = use.getKey().equals(InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT))
-                && use.getKeyModifier() == net.minecraftforge.client.settings.KeyModifier.NONE;
-        String hint = rightClick ? I18n.get("witherrequiem.target.right_click")
-                : I18n.get("witherrequiem.target.cycle", use.getTranslatedKeyMessage().getString());
-        int width = Math.min(screenWidth-16, Math.max(112,Math.max(mc.font.width(title)+32,mc.font.width(hint)+14)));
-        int x = 8, y = 8, bottom = y + 30 + rows * 9;
+        String hint = I18n.get("witherrequiem.target.switch");
+        int iconW = KeyIcon.width(mc.font, use) + 4;
+        int width = Math.min(screenWidth-16, Math.max(112,Math.max(mc.font.width(title)+32,mc.font.width(hint)+iconW+14)));
+        int x = 8, y = 8, bottom = y + 32 + rows * 9;
         g.fill(x,y,x+width,bottom,0xDF18111F);
         g.fill(x,y,x+2,bottom,0xFFBE97E8);
         if (t != null) Fx.head(g,t.id(),t.name(),x+7,y+4,12,.95F);
@@ -78,10 +79,11 @@ final class SurvivorTarget {
             int hx=x+8+(i%10)*8, hy=y+19+(i/10)*9;
             g.blit(ICONS,hx,hy,16,0,9,9);
             int points = i<red ? hp - 2*unit*i : absorption - 2*unit*(i-red);
-            if (points > 0) g.blit(ICONS,hx,hy,(i<red?52:160)+(points<=unit?9:0),0,9,9);
+            if (points > 0) g.blit(i<red && golden ? GOLDEN : sick && i<red ? TOXIC : ICONS,hx,hy,(i<red?52:160)+(points<=unit?9:0),i<red&&(golden||sick)?90*SpiritVisuals.heartFrame():0,9,9);
         }
         if (unit>1) g.drawString(mc.font,"×"+unit,x+91,y+19,0xFFE5CFF5,false);
-        g.drawString(mc.font,mc.font.plainSubstrByWidth(hint,width-12),x+7,bottom-10,0xFFD7C4E1,false);
+        KeyIcon.draw(g, mc.font, use, x + 7, bottom - 14, 0xD7C4E1, 1);
+        g.drawString(mc.font,mc.font.plainSubstrByWidth(hint,width-12-iconW),x+7+iconW,bottom-12,0xFFD7C4E1,false);
     }
     private SurvivorTarget() {}
 }

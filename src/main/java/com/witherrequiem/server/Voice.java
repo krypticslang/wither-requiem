@@ -15,7 +15,7 @@ public final class Voice {
 
     /** Dead or spectating players form the "ghost" channel. */
     public static boolean isGhost(ServerPlayer p) {
-        return p.isSpectator() || ServerEvents.isDead(p.getUUID());
+        return p.isSpectator() || Possession.isPossessing(p) || ServerEvents.isDead(p.getUUID());
     }
 
     /** How a player carries a switched-on radio: 0 none, 1 in the inventory, 2 in hand, 3 lying on the ground nearby. */

@@ -43,9 +43,9 @@ public final class ToxinProjectile extends Projectile {
             }
             if (tickCount >= ToxinFlight.LIFETIME) { discard(); return; }
         } else {
-            level().addParticle(TRAIL, from.x, from.y, from.z, 0, .01, 0);
+            level().addParticle(com.witherrequiem.ModParticles.TOXIN_SPORE.get(), from.x, from.y, from.z, 0, .01, 0);
             Vec3 mid = from.lerp(to, .5);
-            level().addParticle(TRAIL, mid.x, mid.y, mid.z, 0, 0, 0);
+            if (tickCount % 2 == 0) level().addParticle(com.witherrequiem.ModParticles.TOXIN_DRIP.get(), mid.x, mid.y - .1, mid.z, 0, -.01, 0);
         }
         setPos(to);
         setDeltaMovement(ToxinFlight.nextVelocity(velocity));
@@ -69,15 +69,23 @@ public final class ToxinProjectile extends Projectile {
             if (entity != getOwner() && entity.getBoundingBox().distanceToSqr(center) <= RADIUS * RADIUS)
                 SpiritCombat.infect(entity);
         }
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1.1F, .86F);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, .8F, 1.22F);
-        level.sendParticles(ParticleTypes.ITEM_SLIME, center.x, center.y + .12, center.z, 36, .55, .18, .55, .18);
-        level.sendParticles(GAS, center.x, center.y + .55, center.z, 45, 1.45, .48, 1.45, .06);
-        for (int i = 0; i < 16; i++) {
+        com.witherrequiem.server.PerkFx.toxinRange(level, center, RADIUS);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, .7F, .86F);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, .45F, 1.22F);
+        var burst = com.witherrequiem.ModParticles.TOXIN_BURST.get();
+        var spore = com.witherrequiem.ModParticles.TOXIN_SPORE.get();
+        var drip = com.witherrequiem.ModParticles.TOXIN_DRIP.get();
+        level.sendParticles(burst, center.x, center.y + .4, center.z, 14, .7, .3, .7, .05);
+        level.sendParticles(spore, center.x, center.y + .6, center.z, 40, 1.6, .5, 1.6, .02);
+        level.sendParticles(drip, center.x, center.y + 1.1, center.z, 22, 1.3, .3, 1.3, .0);
+        for (int i = 0; i < 16; i++) { // a first ring leaps outwards from the landing point
             double a = 2 * Math.PI * i / 16;
-            level.sendParticles(GAS, center.x + 1.5 * Math.cos(a), center.y + .22, center.z + 1.5 * Math.sin(a),
-                    0, Math.cos(a), .3, Math.sin(a), .19);
+            level.sendParticles(burst, center.x + .6 * Math.cos(a), center.y + .2, center.z + .6 * Math.sin(a), 0, Math.cos(a), .25, Math.sin(a), .22);
         }
+        // The area marker the survivors and ghosts see on the ground, the size of the real splash.
+        net.minecraftforge.network.PacketDistributor.TargetPoint target = new net.minecraftforge.network.PacketDistributor.TargetPoint(center.x, center.y, center.z, 96, level.dimension());
+        com.witherrequiem.net.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.NEAR.with(() -> target),
+                new com.witherrequiem.net.Net.ToxinZone(center.x, center.y, center.z, RADIUS, 100));
     }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

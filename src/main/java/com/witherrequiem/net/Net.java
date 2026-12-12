@@ -53,6 +53,7 @@ public final class Net {
         CHANNEL.registerMessage(13, PilotInput.class, PilotInput::encode, PilotInput::decode, PilotInput::handle, toServer);
         CHANNEL.registerMessage(14, SpiritVisual.class, SpiritVisual::encode, SpiritVisual::decode, SpiritVisual::handle, toClient);
         CHANNEL.registerMessage(15, DragonSong.class, DragonSong::encode, DragonSong::decode, DragonSong::handle, toClient);
+        CHANNEL.registerMessage(16, ToxinZone.class, ToxinZone::encode, ToxinZone::decode, ToxinZone::handle, toClient);
     }
 
     private static void client(Supplier<NetworkEvent.Context> c, Runnable r) {
@@ -181,18 +182,25 @@ public final class Net {
         void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.onFeedback(text)); }
     }
 
-    public record PerkState(boolean eligible, int[] cooldowns, int pilotId, int pilotTicks) {
+    public record PerkState(boolean eligible, int[] cooldowns, int pilotId, int pilotTicks, int powerTicks, int powerMax) {
         void encode(FriendlyByteBuf b) {
             b.writeBoolean(eligible);
             for (int seconds : cooldowns) b.writeVarInt(seconds);
-            b.writeVarInt(pilotId); b.writeVarInt(pilotTicks);
+            b.writeVarInt(pilotId); b.writeVarInt(pilotTicks); b.writeVarInt(powerTicks); b.writeVarInt(powerMax);
         }
         static PerkState decode(FriendlyByteBuf b) {
             boolean ok = b.readBoolean(); int[] seconds = new int[GhostPerk.values().length];
             for (int i = 0; i < seconds.length; i++) seconds[i] = b.readVarInt();
-            return new PerkState(ok, seconds, b.readVarInt(), b.readVarInt());
+            return new PerkState(ok, seconds, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
         }
         void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.perks(this)); }
+    }
+
+    /** Where a toxin landed: the client draws a fading area marker of this radius for a few seconds. */
+    public record ToxinZone(double x, double y, double z, float radius, int ticks) {
+        void encode(FriendlyByteBuf b) { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeFloat(radius); b.writeVarInt(ticks); }
+        static ToxinZone decode(FriendlyByteBuf b) { return new ToxinZone(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readVarInt()); }
+        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.zone(this)); }
     }
 
     public record SpiritVisual(int entity, int kind, int ticks) {

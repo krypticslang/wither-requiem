@@ -27,7 +27,25 @@ public final class DecoyRenderer extends HumanoidMobRenderer<SpectralDecoy,Playe
         var connection=Minecraft.getInstance().getConnection();
         var info=connection==null?null:connection.getPlayerInfo(e.ownerId());
         model="slim".equals(info==null?DefaultPlayerSkin.getSkinModelName(e.ownerId()):info.getModelName())?slim:wide;
-        super.render(e,yaw,pt,pose,buffers,light);
+        // Same skin and same equipment as the survivor, but pale, see-through and glowing, so nobody mistakes it for a person.
+        float age=e.tickCount+pt, in=Math.min(1,age/8F), out=Math.min(1,(SpectralDecoy.DURATION-age)/12F); // it fades in when it appears and out as it ends
+        float raw=Math.max(0,Math.min(in,out)); final float fade=raw*raw*(3-2*raw);
+        super.render(e,yaw,pt,pose,type->new Tint(buffers.getBuffer(type),.70F,.88F,1F,.78F*fade),net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+    }
+    @Override protected net.minecraft.client.renderer.RenderType getRenderType(SpectralDecoy e,boolean visible,boolean translucent,boolean glowing) {
+        return net.minecraft.client.renderer.RenderType.entityTranslucent(getTextureLocation(e));
+    }
+    /** Multiplies every colour that passes through, so the skin keeps its details but shifts to a ghostly blue. */
+    private record Tint(com.mojang.blaze3d.vertex.VertexConsumer out,float r,float g,float b,float a) implements com.mojang.blaze3d.vertex.VertexConsumer {
+        public com.mojang.blaze3d.vertex.VertexConsumer vertex(double x,double y,double z) { out.vertex(x,y,z); return this; }
+        public com.mojang.blaze3d.vertex.VertexConsumer color(int cr,int cg,int cb,int ca) { out.color((int)(cr*r),(int)(cg*g),(int)(cb*b),(int)(ca*a)); return this; }
+        public com.mojang.blaze3d.vertex.VertexConsumer uv(float u,float v) { out.uv(u,v); return this; }
+        public com.mojang.blaze3d.vertex.VertexConsumer overlayCoords(int u,int v) { out.overlayCoords(u,v); return this; }
+        public com.mojang.blaze3d.vertex.VertexConsumer uv2(int u,int v) { out.uv2(u,v); return this; }
+        public com.mojang.blaze3d.vertex.VertexConsumer normal(float x,float y,float z) { out.normal(x,y,z); return this; }
+        public void endVertex() { out.endVertex(); }
+        public void defaultColor(int cr,int cg,int cb,int ca) { out.defaultColor(cr,cg,cb,ca); }
+        public void unsetDefaultColor() { out.unsetDefaultColor(); }
     }
     @Override public ResourceLocation getTextureLocation(SpectralDecoy entity) {
         var c=Minecraft.getInstance().getConnection();

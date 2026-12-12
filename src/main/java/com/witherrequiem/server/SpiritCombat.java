@@ -62,6 +62,8 @@ public final class SpiritCombat {
         if (!(event.getEntity() instanceof ServerPlayer viewer) || !(event.getTarget() instanceof LivingEntity target)) return;
         int shields = (int)Math.max(0, target.getPersistentData().getLong(SHIELDS) - target.level().getGameTime());
         if (shields > 0) Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), new Net.SpiritVisual(target.getId(), 0, shields));
+        var hiding = target.getEffect(SpiritContent.HIDDEN.get());
+        if (hiding != null) Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), new Net.SpiritVisual(target.getId(), 2, hiding.getDuration()));
         var toxin = target.getEffect(SpiritContent.NEURAL.get());
         if (toxin != null) Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), new Net.SpiritVisual(target.getId(), 1, toxin.getDuration()));
     }
@@ -75,6 +77,7 @@ public final class SpiritCombat {
         markAdded(e.getEntity(), incoming.getEffect(), duration);
     }
     private static void markAdded(LivingEntity target, MobEffect effect, int duration) {
+        if (effect == SpiritContent.HIDDEN.get()) visual(target, 2, duration);
         if (effect != SpiritContent.FORCE.get() && effect != SpiritContent.NEURAL.get()) return;
         track(target);
         if (effect == SpiritContent.NEURAL.get()) {
@@ -83,7 +86,9 @@ public final class SpiritCombat {
         }
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void removed(MobEffectEvent.Remove e) {
-        if (!e.getEntity().level().isClientSide && e.getEffect()==SpiritContent.NEURAL.get()) visual(e.getEntity(),1,0);
+        if (e.getEntity().level().isClientSide) return;
+        if (e.getEffect()==SpiritContent.NEURAL.get()) visual(e.getEntity(),1,0);
+        if (e.getEffect()==SpiritContent.HIDDEN.get()) visual(e.getEntity(),2,0);
     }
     @SubscribeEvent public static void joined(EntityJoinLevelEvent e) {
         if (e.getEntity() instanceof LivingEntity living && forced(living)) track(living);
@@ -95,7 +100,7 @@ public final class SpiritCombat {
     @SubscribeEvent public static void stop(ServerStoppedEvent e) { MARKED.clear(); }
 
     private static boolean hostile(Mob mob) {
-        return !Possession.piloted(mob) && (mob instanceof Enemy || mob.isAggressive() || Possession.cursed(mob));
+        return (mob instanceof Enemy || mob.isAggressive() || Possession.cursed(mob));
     }
     private static LivingEntity preferred(Mob mob) {
         if (!hostile(mob)) return null;

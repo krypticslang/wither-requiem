@@ -8,6 +8,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,34 @@ public final class TestCommand {
         return Command.SINGLE_SUCCESS;
     }
 
+    /** Spawns your own decoy three blocks in front of you, so one player can see what the others would see. */
+    private static int fxDecoy(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        var copy = com.witherrequiem.SpiritContent.DECOY.get().create(p.serverLevel());
+        if (copy == null) return 0;
+        copy.copyPlayer(p);
+        var look = p.getLookAngle(); double len = Math.max(.001, Math.hypot(look.x, look.z));
+        copy.moveTo(p.getX() + look.x / len * 3, p.getY(), p.getZ() + look.z / len * 3, p.getYRot() + 180, 0);
+        copy.setYHeadRot(p.getYRot() + 180);
+        p.serverLevel().addFreshEntity(copy);
+        PerkFx.decoy(copy);
+        src.sendSuccess(() -> Component.translatable("witherrequiem.test.fx.decoy"), false);
+        return Command.SINGLE_SUCCESS;
+    }
+    private static int fxToxin(CommandSourceStack src, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
+        int n = 0;
+        for (var t : targets) if (t instanceof net.minecraft.world.entity.LivingEntity living) { SpiritCombat.infect(living); n++; }
+        int count = n;
+        src.sendSuccess(() -> Component.translatable("witherrequiem.test.fx.toxin", count), false);
+        return n;
+    }
+    private static int fxShield(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        SpiritCombat.shields(p); PerkFx.shield(p);
+        src.sendSuccess(() -> Component.translatable("witherrequiem.test.fx.shield"), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent e) {
         var d = e.getDispatcher();
@@ -64,6 +93,13 @@ public final class TestCommand {
         }));
         d.register(Commands.literal("cdtest").requires(s -> s.hasPermission(2))
                 .then(CooldownCommand.build())
+                .then(Commands.literal("fx")
+                        .then(Commands.literal("decoy").executes(ctx -> fxDecoy(ctx.getSource())))
+                        .then(Commands.literal("shield").executes(ctx -> fxShield(ctx.getSource())))
+                        .then(Commands.literal("toxin")
+                                .executes(ctx -> fxToxin(ctx.getSource(), List.of(ctx.getSource().getEntityOrException())))
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .executes(ctx -> fxToxin(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"))))))
                 .then(Commands.literal("victory").executes(ctx -> {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                     Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Net.VictoryMsg(List.of(new Net.Named(p.getUUID(), p.getGameProfile().getName()))));

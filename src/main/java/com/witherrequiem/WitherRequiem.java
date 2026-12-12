@@ -11,6 +11,7 @@ public class WitherRequiem {
 
     public WitherRequiem() {
         ModContent.register(FMLJavaModLoadingContext.get().getModEventBus());
-        FMLJavaModLoadingContext.get().getModEventBus().addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { Net.init(); com.witherrequiem.server.Storms.hook(); }));
+        ModParticles.register(FMLJavaModLoadingContext.get().getModEventBus());
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { Net.init(); com.witherrequiem.server.Storms.hook(); com.witherrequiem.server.MorphGuard.register(); }));
     }
 }

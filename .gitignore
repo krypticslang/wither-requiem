@@ -29,3 +29,4 @@ run-data/
 build/
 .gradle/
 *.zip
+__pycache__/

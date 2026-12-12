@@ -43,6 +43,7 @@ public final class GhostPerks {
     public static void mode(PlayerEvent.PlayerChangeGameModeEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         if (e.getCurrentGameMode() != GameType.SPECTATOR && e.getNewGameMode() != GameType.SPECTATOR) return;
+        if (Possession.changingBody()) return;
         if (e.getNewGameMode() != GameType.SPECTATOR) Possession.release(p);
         // Forge posts this event before the new mode is applied.
         p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount(), () -> {
@@ -50,7 +51,7 @@ public final class GhostPerks {
         }));
     }
     static boolean eligible(ServerPlayer p) {
-        return p.isSpectator() && p.isAlive();
+        return (p.isSpectator() || Possession.active(p)) && p.isAlive();
     }
     static int[] remainingSeconds(ServerPlayer player) {
         long now = player.server.overworld().getGameTime();
@@ -75,7 +76,7 @@ public final class GhostPerks {
 
     static void sync(ServerPlayer p) {
         Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
-                new Net.PerkState(eligible(p), remainingSeconds(p), Possession.entityId(p), Possession.remaining(p)));
+                new Net.PerkState(eligible(p), remainingSeconds(p), Possession.entityId(p), Possession.remaining(p), Possession.powerLeft(p), Possession.powerMax(p)));
     }
     static LivingEntity aim(Entity camera, double range) {
         Vec3 start = camera.getEyePosition(), ray = camera.getViewVector(1).scale(range);
@@ -89,9 +90,9 @@ public final class GhostPerks {
         Entity camera = p.getCamera();
         if (perk == GhostPerk.DEAD_HARD || perk == GhostPerk.DECOY)
             return p.serverLevel().getEntity(selected) instanceof ServerPlayer player && player != p
-                    && player.isAlive() && !player.isSpectator() ? player : null;
-        if (camera instanceof Mob mob && mob.isAlive()) return mob;
-        return aim(camera, 50);
+                    && player.isAlive() && !player.isSpectator() && !Possession.active(player) ? player : null;
+        // Chosen on the ghost's screen among the creatures around it, walls or not.
+        return p.serverLevel().getEntity(selected) instanceof Mob mob && mob.isAlive() && mob.distanceToSqr(camera) <= 40 * 40 ? mob : null;
     }
     public static void cast(ServerPlayer ghost, GhostPerk perk, int selected, float yaw, float pitch) {
         if (!eligible(ghost)) return;
@@ -101,7 +102,7 @@ public final class GhostPerks {
         }
         long now = ghost.server.overworld().getGameTime();
         if (data(ghost).getLong(perk.timerKey) > now) return;
-        if (insideBlock(ghost)) { feedback(ghost, "inside_wall"); return; }
+        if (perk != GhostPerk.POSSESSION && insideBlock(ghost)) { feedback(ghost, "inside_wall"); return; }
         LivingEntity target = perk == GhostPerk.NEURALIZED ? null : select(ghost, perk, selected);
         if (perk != GhostPerk.NEURALIZED && (target == null || selected != target.getId())) {
             feedback(ghost, perk == GhostPerk.DEAD_HARD || perk == GhostPerk.DECOY ? "select_player" : "select_mob"); return;
@@ -128,6 +129,7 @@ public final class GhostPerks {
         target.addEffect(new MobEffectInstance(SpiritContent.HEAVY.get(), 1200, 0, false, false, true));
         target.getPersistentData().putBoolean(AFTER_FORTIFIED, true);
         SpiritCombat.shields(target);
+        PerkFx.shield(target);
         target.displayClientMessage(Component.translatable("witherrequiem.perk.protected", ghost.getDisplayName()), true);
         return true;
     }
@@ -139,6 +141,7 @@ public final class GhostPerks {
         if (!target.serverLevel().addFreshEntity(copy)) return false;
         target.addEffect(new MobEffectInstance(SpiritContent.HIDDEN.get(), SpectralDecoy.DURATION, 0, false, false, true));
         target.getPersistentData().putUUID(ACTIVE_DECOY, copy.getUUID());
+        PerkFx.decoy(target);
         return true;
     }
     @SubscribeEvent public static void afterEffects(TickEvent.PlayerTickEvent e) {
@@ -170,9 +173,11 @@ public final class GhostPerks {
         ToxinProjectile toxin = SpiritContent.TOXIN.get().create(ghost.serverLevel());
         if (toxin == null) return false;
         toxin.launch(ghost, ToxinFlight.aim(ghost.getCamera(), yaw, pitch));
-        return ghost.serverLevel().addFreshEntity(toxin);
+        boolean added = ghost.serverLevel().addFreshEntity(toxin);
+        if (added) PerkFx.toxinLaunch(ghost);
+        return added;
     }
-    private static void feedback(ServerPlayer p, String key) {
+    static void feedback(ServerPlayer p, String key) {
         Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Net.PerkFeedback(Component.translatable("witherrequiem.perks." + key)));
     }
     private GhostPerks() {}

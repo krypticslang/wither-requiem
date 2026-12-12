@@ -1,7 +1,6 @@
 package com.witherrequiem.client;
 
 import com.mojang.blaze3d.vertex.*;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -12,63 +11,68 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix4f;
 
+/** The aim of the toxin, in pixel art: arrow heads lying on the surface and a skull above them with a pointer. */
 @Mod.EventBusSubscriber(modid="witherrequiem",value=Dist.CLIENT)
 public final class ToxinSight {
-    private static final RenderType GLOW = RenderType.debugQuads();
-    private static final RenderType SKULL = RenderType.entityTranslucent(
-            new ResourceLocation("witherrequiem","textures/mob_effect/neuralized.png"));
+    private static final RenderType RETICLE = RenderType.eyes(new ResourceLocation("witherrequiem","textures/effect/toxin_reticle.png"));
+    private static final RenderType SKULL = RenderType.eyes(new ResourceLocation("witherrequiem","textures/effect/toxin_skull.png"));
+    private static final RenderType POINTER = RenderType.eyes(new ResourceLocation("witherrequiem","textures/effect/toxin_pointer.png"));
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.screen != null || mc.options.hideGui) return;
         BlockHitResult hit = GhostHud.landing();
-        if (hit == null) return;
+        float grow = GhostHud.sight(); // the mark appears and fades with the aim, never all the time
+        if (hit == null || grow < .02F) return;
         Vec3 camera = event.getCamera().getPosition();
         Vec3 p = hit.getLocation().subtract(camera);
         PoseStack pose = event.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
-        float t = (mc.level.getGameTime() % 72000) + event.getPartialTick();
-        float size = Mth.clamp((float)p.length() * .031F, .58F, 1.5F);
+        long time = mc.level.getGameTime();
+        float size = Mth.clamp((float)p.length() * .031F, .58F, 1.5F) * (.4F + .6F * grow);
+        int alpha = (int)(255 * grow);
         pose.pushPose();
-        pose.translate(p.x,p.y,p.z);
-        pose.scale(size,size,size);
+        pose.translate(p.x, p.y, p.z);
+        pose.scale(size, size, size);
         pose.pushPose();
         pose.mulPose(hit.getDirection().getRotation());
-        pose.translate(0,.023,0);
-        pose.mulPose(Axis.YP.rotationDegrees(t * 2.4F));
-        VertexConsumer v = buffers.getBuffer(GLOW);
-        for (int i = 0; i < 4; i++) {
-            pose.mulPose(Axis.YP.rotationDegrees(90));
-            chevron(v,pose.last().pose());
-        }
+        pose.translate(0, .023, 0);
+        // Two frames, swapped every few ticks: the heads breathe in and out without ever rotating a pixel.
+        float v0 = (time / 6 % 2) * .5F, half = 1.0F;
+        var v = buffers.getBuffer(RETICLE); var q = pose.last();
+        flat(v, q, -half, -half, 0, v0, alpha); flat(v, q, -half, half, 0, v0 + .5F, alpha);
+        flat(v, q, half, half, 1, v0 + .5F, alpha); flat(v, q, half, -half, 1, v0, alpha);
         pose.popPose();
-        // A floating skull and a downward pointer stay readable when seen from a low angle.
-        pose.translate(0,.89+.075*Math.sin(t*.14),0);
-        pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-        Matrix4f m = pose.last().pose();
-        v.vertex(m,0,-.36F,0).color(56,255,22,230).endVertex();
-        v.vertex(m,-.20F,-.29F,0).color(56,255,22,230).endVertex();
-        v.vertex(m,0,-.46F,0).color(56,255,22,230).endVertex();
-        v.vertex(m,.20F,-.29F,0).color(56,255,22,230).endVertex();
-        buffers.endBatch(GLOW);
-        var icon = buffers.getBuffer(SKULL);
-        pixel(icon,pose.last(),-.24F,-.24F,0,1); pixel(icon,pose.last(),.24F,-.24F,1,1);
-        pixel(icon,pose.last(),.24F,.24F,1,0); pixel(icon,pose.last(),-.24F,.24F,0,0);
+        // The skull and its pointer float apart and bob on their own beat. The pointer has its own animated sheet.
+        float clock = time + event.getPartialTick();
+        float skullBob = (float)Math.floor(Math.sin(clock * .10) * 3) / 16, pointerBob = (float)Math.floor(Math.sin(clock * .21 + 1.3) * 3) / 16;
+        var cam = mc.getEntityRenderDispatcher().cameraOrientation();
+        pose.pushPose();
+        pose.translate(0, 1.55 + skullBob, 0); pose.mulPose(cam);
+        var s = buffers.getBuffer(SKULL); var sq = pose.last();
+        billboard(s, sq, -.42F, -.42F, 0, 1, alpha); billboard(s, sq, .42F, -.42F, 1, 1, alpha);
+        billboard(s, sq, .42F, .42F, 1, 0, alpha); billboard(s, sq, -.42F, .42F, 0, 0, alpha);
         pose.popPose();
-        buffers.endBatch(SKULL);
+        pose.pushPose();
+        pose.translate(0, .82 + pointerBob, 0); pose.mulPose(cam);
+        int frame = (int)(clock / 4) % 4;
+        var pt = buffers.getBuffer(POINTER); var pq = pose.last();
+        float u0 = frame / 4F, u1 = (frame + 1) / 4F; // the sheet is stacked: four frames, each 9x6
+        billboard(pt, pq, -.27F, -.18F, 0, u1, alpha); billboard(pt, pq, .27F, -.18F, 1, u1, alpha);
+        billboard(pt, pq, .27F, .18F, 1, u0, alpha); billboard(pt, pq, -.27F, .18F, 0, u0, alpha);
+        pose.popPose();
+        pose.popPose();
+        buffers.endBatch(RETICLE); buffers.endBatch(SKULL); buffers.endBatch(POINTER);
     }
-    private static void chevron(VertexConsumer v, Matrix4f m) {
-        v.vertex(m,0,0,.80F).color(30,190,16,240).endVertex();
-        v.vertex(m,.38F,0,1).color(50,255,22,245).endVertex();
-        v.vertex(m,0,0,.55F).color(135,255,55,255).endVertex();
-        v.vertex(m,-.38F,0,1).color(50,255,22,245).endVertex();
+    private static void flat(VertexConsumer v, PoseStack.Pose p, float x, float z, float u, float t, int alpha) {
+        v.vertex(p.pose(), x, 0, z).color(255, 255, 255, alpha).uv(u, t).overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT).normal(p.normal(), 0, 1, 0).endVertex();
     }
-    private static void pixel(VertexConsumer v,PoseStack.Pose pose,float x,float y,float u,float t) {
-        v.vertex(pose.pose(),x,y,0).color(95,255,39,245).uv(u,t).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(),0,0,1).endVertex();
+    private static void billboard(VertexConsumer v, PoseStack.Pose p, float x, float y, float u, float t, int alpha) {
+        v.vertex(p.pose(), x, y, 0).color(255, 255, 255, alpha).uv(u, t).overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT).normal(p.normal(), 0, 0, 1).endVertex();
     }
     private ToxinSight() {}
 }

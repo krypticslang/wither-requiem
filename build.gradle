@@ -67,6 +67,11 @@ repositories {
     maven fg.forgeMaven
     maven fg.minecraftLibsMaven
     maven { url = 'https://maven.maxhenkel.de/repository/public' } // Simple Voice Chat API
+    // Entity-morph system used by the improved possession (see entidades-mejoradas)
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     // Needed for JEI
     // maven { url = 'https://maven.blamejared.com/' }
 }
@@ -76,6 +81,16 @@ dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
     // Simple Voice Chat API: compile-only, the plugin class is only ever loaded by Voice Chat itself
     compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.6.0'
+    // Improved possession: the morph engine and its core library. Deobfuscated from SRG names.
+    implementation renamer.dependency('maven.modrinth:woodwalkers:1.20.1-forge-5.8.13')
+    implementation renamer.dependency('maven.modrinth:crafted-core:1.20.1-forge-5.8.3')
+    // Mixins: two small vanilla hooks so a possessing ghost does not hold the night back or spawn monsters
+    compileOnly 'org.spongepowered:mixin:0.8.5'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5'
+    annotationProcessor 'com.google.code.gson:gson:2.10'
+    annotationProcessor 'com.google.guava:guava:31.1-jre'
+    annotationProcessor 'org.ow2.asm:asm-tree:9.9.1'
+    annotationProcessor 'org.ow2.asm:asm-commons:9.9.1'
     // A 3rd party mod, which needs to be deobfuscated from SRG names to the mappings we're using
     // implementation renamer.dependency('mezz.jei:jei-1.20.1-forge:15.20.0.129')
     // annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
@@ -134,10 +149,27 @@ tasks.named('jar', Jar) {
 renamer.mappings.from minecraft.dependency.toSrgFile
 
 // If you are choosing to use mixins, you must give Renamer the additional information for it to handle the refmaps.
-//renamer.enableMixinRefmaps {
-//    config "${mod_id}.mixins.json"
-//    refMap "${mod_id}.refmap.json"
-//}
+renamer.enableMixinRefmaps {
+    config "${mod_id}.mixins.json"
+    refMap = "${mod_id}.refmap.json"
+}
+
+// Development only: the morph engine's mixins name Mojang-obfuscated (SRG) methods as plain strings. The
+// development game runs with official names, so those strings are translated after the renamer has run.
+// Players never use this: the released jar runs with SRG names exactly as the engine was built.
+def mixinPatcher = layout.projectDirectory.file('tools/patch_mixin_names.py').asFile.absolutePath
+tasks.withType(net.minecraftforge.renamer.gradle.RenameJar).matching { it.name.startsWith('_rename_dep') }.configureEach { task ->
+    task.doLast {
+        try {
+            def result = new ProcessBuilder('python3', '-I', mixinPatcher,
+                    task.map.singleFile.absolutePath, task.output.get().asFile.absolutePath).redirectErrorStream(true).start()
+            logger.lifecycle(result.inputStream.text.trim())
+            if (result.waitFor() != 0) logger.warn('Could not translate the engine mixins; the development game may not start')
+        } catch (IOException ignored) {
+            logger.warn('python3 not found: the engine mixins were not translated; the development game may not start')
+        }
+    }
+}
 
 // Creates a task named 'renameJar'
 renamer.classes(tasks.named('jar', Jar)) {
@@ -154,7 +186,7 @@ renamer.classes(tasks.named('jar', Jar)) {
     // The mixin AP does not include all annotated entries, instead containing some in the augmented mappings.
     // So, if you are using mixins or have dependencies which use them, uncomment the below line to tell renamer
     // that the generated mappings are available. See the MDKExample for more details.
-    // mappings renamer.mixin.generatedMappings
+    mappings renamer.mixin.generatedMappings
 }
 
 // Example configuration to allow publishing using the maven-publish plugin
@@ -177,3 +209,30 @@ tasks.withType(JavaCompile).configureEach {
 
 // IntelliJ no longer downloads javadocs and sources by default, this tells Gradle to force IntelliJ to do it.
 idea.module { downloadJavadoc = downloadSources = true }
+
+// ---- Jar-in-Jar by hand: Walkers (MIT) and CraftedCore (LGPL-3.0) travel inside our jar as separate, replaceable mods. ----
+// Forge's loader reads META-INF/jarjar/metadata.json and loads every nested jar it lists.
+configurations { nested { transitive = false; canBeConsumed = false } }
+dependencies {
+    nested 'maven.modrinth:woodwalkers:1.20.1-forge-5.8.13'
+    nested 'maven.modrinth:crafted-core:1.20.1-forge-5.8.3'
+}
+def nestedDir = layout.buildDirectory.dir('nested-mods')
+tasks.register('nestMods') {
+    notCompatibleWithConfigurationCache('resolves the nested mod files while it runs')
+    inputs.files(configurations.nested)
+    outputs.dir(nestedDir)
+    doLast {
+        def root = nestedDir.get().asFile
+        root.deleteDir()
+        def folder = new File(root, 'META-INF/jarjar'); folder.mkdirs()
+        def entries = []
+        configurations.nested.resolvedConfiguration.resolvedArtifacts.each { a ->
+            def file = a.file; java.nio.file.Files.copy(file.toPath(), new File(folder, file.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            def v = a.moduleVersion.id.version.replaceFirst(/^1\.20\.1-forge-/, '')
+            entries << """{"identifier":{"group":"${a.moduleVersion.id.group}","artifact":"${a.moduleVersion.id.name}"},"version":{"range":"[${v},)","artifactVersion":"${v}"},"path":"META-INF/jarjar/${file.name}","isObfuscated":false}"""
+        }
+        new File(folder, 'metadata.json').text = '{"jars":[' + entries.join(',') + ']}'
+    }
+}
+tasks.named('jar') { dependsOn 'nestMods'; from(nestedDir) }
