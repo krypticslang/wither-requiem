@@ -416,7 +416,8 @@ public final class Possession {
             if (r == null) continue;
             if (ghost == null) { ACTIVE.remove(id); continue; }
             if (!live(ghost, r, now)) { release(ghost, false, ghost.isAlive()); continue; }
-            ghost.getFoodData().setFoodLevel(20);
+            // Fed enough to run, never enough to heal on its own: a body mends only the way that animal would.
+            ghost.getFoodData().setFoodLevel(17);
             ghost.setCamera(ghost);
             ride(ghost, r, now);
         }
@@ -433,6 +434,8 @@ public final class Possession {
     /** Everything that runs every tick while a body is ridden. */
     private static void ride(ServerPlayer ghost, Ride r, long now) {
         if (PossessedLife.grab(ghost, r.shape)) { PossessedLife.rememberMouth(r.saved, r.shape); keepBody(ghost, r.type, r.saved); GhostPerks.sync(ghost); }
+        // The library starts the body using what the ghost uses but never stops it: a body left mid-sip slurps forever.
+        if (!ghost.isUsingItem() && r.shape.isUsingItem()) r.shape.stopUsingItem();
         if (r.charge > 0) charge(ghost, r);
         passives(ghost, r, now);
         keepGear(ghost, r.shape);
@@ -499,7 +502,34 @@ public final class Possession {
     }
     @SubscribeEvent public static void rightItem(PlayerInteractEvent.RightClickItem e) { if (mine(e.getEntity()) && !(e.getItemStack().getItem() instanceof ShieldItem)) e.setCanceled(true); }
     @SubscribeEvent public static void leftBlock(PlayerInteractEvent.LeftClickBlock e) { if (mine(e.getEntity())) e.setCanceled(true); }
-    @SubscribeEvent public static void entityUse(PlayerInteractEvent.EntityInteract e) { if (mine(e.getEntity())) e.setCanceled(true); }
+    /** Either side: whether this player is inside an animal (the client only sees the shape). */
+    public static boolean wearsBody(Player p) {
+        return p instanceof ServerPlayer ? isPossessing(p) : tocraft.walkers.api.PlayerShape.getCurrentShape(p) instanceof Mob;
+    }
+    @SubscribeEvent public static void entityUse(PlayerInteractEvent.EntityInteract e) {
+        if (mine(e.getEntity())) e.setCanceled(true);
+        else if (e.getEntity() instanceof ServerPlayer friend && e.getTarget() instanceof ServerPlayer ghost && feed(friend, ghost, e.getHand())) {
+            e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            e.setCanceled(true);
+        }
+    }
+    /** Iron for an iron golem, its own food for an animal: the same way the real one is healed. */
+    static boolean feed(ServerPlayer friend, ServerPlayer ghost, net.minecraft.world.InteractionHand hand) {
+        Ride r = ACTIVE.get(ghost.getUUID());
+        if (r == null || friend.isSpectator() || ghost.getHealth() >= ghost.getMaxHealth()) return false;
+        ItemStack held = friend.getItemInHand(hand);
+        float heal;
+        if (r.shape instanceof net.minecraft.world.entity.animal.IronGolem) heal = held.is(net.minecraft.world.item.Items.IRON_INGOT) ? 25 : 0;
+        else if (r.shape instanceof net.minecraft.world.entity.animal.Animal animal && animal.isFood(held)) {
+            var food = held.getItem().getFoodProperties(held, ghost);
+            heal = food == null ? 2 : food.getNutrition();
+        } else heal = 0;
+        if (heal <= 0) return false;
+        ghost.heal(heal);
+        if (!friend.getAbilities().instabuild) held.shrink(1);
+        ghost.level().playSound(null, ghost.blockPosition(), r.shape instanceof net.minecraft.world.entity.animal.IronGolem ? SoundEvents.IRON_GOLEM_REPAIR : SoundEvents.GENERIC_EAT, ghost.getSoundSource(), 1, 1);
+        return true;
+    }
     @SubscribeEvent public static void entityUseAt(PlayerInteractEvent.EntityInteractSpecific e) { if (mine(e.getEntity())) e.setCanceled(true); }
     @SubscribeEvent public static void place(BlockEvent.EntityPlaceEvent e) { if (e.getEntity() instanceof Player p && mine(p)) e.setCanceled(true); }
     @SubscribeEvent public static void breakBlock(BlockEvent.BreakEvent e) { if (mine(e.getPlayer())) e.setCanceled(true); }
@@ -672,7 +702,17 @@ public final class Possession {
     @SubscribeEvent public static void join(EntityJoinLevelEvent e) {
         if (!e.getLevel().isClientSide && e.getEntity() instanceof Mob mob && cursed(mob)) addHunt(mob);
     }
-    @SubscribeEvent public static void drops(LivingDropsEvent e) { if (e.getEntity() instanceof Mob m && cursed(m)) e.setCanceled(true); }
-    @SubscribeEvent public static void xpDrop(LivingExperienceDropEvent e) { if (e.getEntity() instanceof Mob m && cursed(m)) e.setDroppedExperience(0); }
+    @SubscribeEvent public static void drops(LivingDropsEvent e) { if (e.getEntity() instanceof Mob m && (cursed(m) || ghostKill(m, e.getSource()))) e.setCanceled(true); }
+    @SubscribeEvent public static void xpDrop(LivingExperienceDropEvent e) {
+        if (e.getEntity() instanceof Mob m && (cursed(m) || ghostKill(m, m.getLastDamageSource()))) e.setDroppedExperience(0);
+    }
+    /** Nothing can be farmed from inside an animal. Bosses still drop: their loot is the run's, whoever lands the last blow. */
+    static boolean ghostKill(Mob victim, net.minecraft.world.damagesource.DamageSource source) {
+        if (victim.getType().is(IMMUNE) || Storms.isStorm(victim)) return false;
+        if (victim.getKillCredit() instanceof Player p && isPossessing(p)) return true;
+        var killer = source == null ? null : source.getEntity();
+        return killer instanceof Player player && isPossessing(player)
+                || killer != null && ACTIVE.values().stream().anyMatch(r -> r.shape == killer);
+    }
     private Possession() {}
 }

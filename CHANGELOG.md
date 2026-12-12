@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.12.0
+
+- Un cuerpo poseído ya no se cura solo; un superviviente puede curarlo como a ese animal (hierro al gólem, su comida a los animales).
+- Lo que muere a manos de un poseído no suelta objetos ni experiencia (los jefes sí).
+- Los orbes de experiencia ignoran a quien posee.
+
+## 1.11.4
+
+- Poseer una bruja que estaba bebiendo ya no deja el sonido de beber repitiéndose.
+
 ## 1.11.3
 
 - La voz al poseer es la tuya, sin filtros; sale del mob y no hace falta radio.

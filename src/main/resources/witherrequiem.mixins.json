@@ -10,7 +10,8 @@
     "TargetGoalAccessor",
     "AvoidGoalAccessor",
     "AvoidGoalMixin",
-    "PhantomSpawnerMixin"
+    "PhantomSpawnerMixin",
+    "ExperienceOrbMixin"
   ],
   "client": [
     "EntityMixin",

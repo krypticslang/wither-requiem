@@ -739,4 +739,24 @@ public final class PossessionGameTests {
     }
 
 
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void a_worn_body_farms_nothing_and_mends_only_when_fed(GameTestHelper h) {
+        ServerPlayer golem = ghost(h);
+        h.assertTrue(Possession.start(golem, mob(h, EntityType.IRON_GOLEM)), "golem");
+        var cow = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 1, 4));
+        cow.hurt(golem.damageSources().playerAttack(golem), 1000);
+        h.assertTrue(Possession.ghostKill(cow, cow.getLastDamageSource()), "nothing drops from this kill");
+        golem.setHealth(20);
+        ServerPlayer friend = player(h);
+        friend.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+        h.assertTrue(Possession.feed(friend, golem, net.minecraft.world.InteractionHand.MAIN_HAND) && golem.getHealth() == 45, "iron mends it");
+        var orb = new net.minecraft.world.entity.ExperienceOrb(h.getLevel(), golem.getX() + 2, golem.getY(), golem.getZ(), 1);
+        h.getLevel().addFreshEntity(orb);
+        orb.tick();
+        h.assertTrue(Possession.wearsBody(golem), "and orbs know it is not to be followed");
+        orb.discard();
+        Possession.release(golem);
+        h.succeed();
+    }
 }
