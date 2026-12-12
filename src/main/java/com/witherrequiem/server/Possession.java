@@ -201,7 +201,7 @@ public final class Possession {
         if ((keys & 128) == 0 || now < r.nextSpecial) return;
         MobPower power = MobPower.of(r.shape);
         if (power == MobPower.FUSE) {
-            if (r.fuse < 0) { r.fuse = FUSE_TICKS; r.nextSpecial = now + FUSE_TICKS; r.powerTotal = FUSE_TICKS; GhostPerks.sync(ghost); ghost.level().playSound(null, ghost.blockPosition(), SoundEvents.CREEPER_PRIMED, net.minecraft.sounds.SoundSource.HOSTILE, 1, .5F); }
+            if (r.fuse < 0) { r.fuse = FUSE_TICKS; r.nextSpecial = now + FUSE_TICKS; r.powerTotal = FUSE_TICKS; animate(ghost); GhostPerks.sync(ghost); ghost.level().playSound(null, ghost.blockPosition(), SoundEvents.CREEPER_PRIMED, net.minecraft.sounds.SoundSource.HOSTILE, 1, .5F); }
             return;
         }
         if (power == MobPower.DANCE) { // the parrot dances, like next to a jukebox
@@ -228,7 +228,11 @@ public final class Possession {
         }
         r.nextSpecial = now + (used ? cooldown : 4);
         r.powerTotal = used ? cooldown : 0;
-        if (used) GhostPerks.sync(ghost);
+        if (used) { animate(ghost); GhostPerks.sync(ghost); }
+    }
+    /** Tells everyone who sees the body to play its move's animation on their copy of the animal. */
+    private static void animate(ServerPlayer ghost) {
+        com.witherrequiem.net.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> ghost), new com.witherrequiem.net.Net.SpiritVisual(ghost.getId(), 4, 1));
     }
     /**
      * Like a vanilla enderman: it may only carry what endermen carry (dirt, sand, flowers, mushrooms and so on, never anything with
@@ -387,10 +391,20 @@ public final class Possession {
         if (e.getEntity() instanceof Player p && mine(p) && !drawing && !(e.getItem().getItem() instanceof ShieldItem)) e.setCanceled(true);
     }
     @SubscribeEvent public static void toss(ItemTossEvent e) { if (mine(e.getPlayer())) e.setCanceled(true); }
-    /** The animal can hit anyone, but it only tickles passive animals. */
-    @SubscribeEvent(priority = EventPriority.HIGH) public static void gentle(LivingHurtEvent e) {
-        if (e.getSource().getEntity() instanceof Player p && mine(p) && e.getEntity() instanceof Mob victim && !(victim instanceof net.minecraft.world.entity.monster.Enemy))
-            e.setAmount(Math.min(e.getAmount(), 1));
+    /** A blow from inside an animal is worth the animal's own strength plus its weapon, never just a person's fist. */
+    @SubscribeEvent(priority = EventPriority.HIGH) public static void inherited(LivingHurtEvent e) {
+        if (!(e.getSource().getDirectEntity() instanceof ServerPlayer p) || p == e.getEntity() || !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) return;
+        Ride r = ACTIVE.get(p.getUUID());
+        if (r != null) e.setAmount(Math.max(e.getAmount(), strength(r.shape, e.getEntity())));
+    }
+    /** The animal's attack damage with what it holds (a sword, an axe, sharpness included); 0 for one that never attacks. */
+    private static float strength(Mob shape, LivingEntity victim) {
+        var attribute = shape.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        double damage = attribute == null ? 0 : attribute.getValue();
+        var weapon = shape.getMainHandItem();
+        for (var modifier : weapon.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND).get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE))
+            if (modifier.getOperation() == net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION) damage += modifier.getAmount();
+        return (float)damage + net.minecraft.world.item.enchantment.EnchantmentHelper.getDamageBonus(weapon, victim.getMobType());
     }
     /**
      * Empty-handed the body uses its natural attack (a hoglin's toss, a zombie's hit); with the animal's own weapon in the hand it
@@ -418,6 +432,7 @@ public final class Possession {
         if (damage <= 0) damage = 1;
         if (!target.hurt(ghost.damageSources().playerAttack(ghost), damage)) return;
         ghost.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        animate(ghost);
         if (!toss) return;
         double d2 = r.shape.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) - target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
         if (d2 <= 0) return;

@@ -141,7 +141,7 @@ public final class PossessionGameTests {
         Cow victim = mob(h, EntityType.COW);
         var hurt = new LivingHurtEvent(victim, ghost.damageSources().playerAttack(ghost), 8);
         MinecraftForge.EVENT_BUS.post(hurt);
-        h.assertTrue(hurt.getAmount() <= 1, "passive animals only get tickled");
+        h.assertTrue(hurt.getAmount() == 8, "animals take the full hit too");
         var strong = new LivingHurtEvent(survivor, ghost.damageSources().playerAttack(ghost), 8);
         MinecraftForge.EVENT_BUS.post(strong);
         h.assertTrue(strong.getAmount() == 8, "players take the full hit");
@@ -378,6 +378,30 @@ public final class PossessionGameTests {
         Possession.input(ghost, 64, ghost.getYRot(), ghost.getXRot());
         h.assertTrue(h.getLevel().getBlockState(dirt).isAir(), "stone is lifted too, like a toy");
         Possession.release(ghost);
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void the_body_hits_with_the_mobs_strength(GameTestHelper h) {
+        record Case(EntityType<? extends net.minecraft.world.entity.Mob> body, boolean carrying, float atLeast) {}
+        for (Case c : new Case[]{new Case(EntityType.ENDERMAN, false, 6), new Case(EntityType.ENDERMAN, true, 6),
+                new Case(EntityType.WITHER_SKELETON, false, 6), new Case(EntityType.VINDICATOR, false, 9), new Case(EntityType.IRON_GOLEM, false, 7)}) {
+            ServerPlayer ghost = ghost(h);
+            net.minecraft.world.entity.Mob body = mob(h, c.body());
+            if (c.body() == EntityType.WITHER_SKELETON) body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD));
+            if (c.body() == EntityType.VINDICATOR) body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_AXE));
+            h.assertTrue(Possession.start(ghost, body), "possession should start");
+            if (c.carrying()) ((net.minecraft.world.entity.monster.EnderMan)PlayerShape.getCurrentShape(ghost)).setCarriedBlock(net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+            Possession.tickFor(ghost);
+            Cow victim = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 1, 4));
+            ghost.setPos(victim.getX(), victim.getY(), victim.getZ() - 1.2);
+            ghost.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, victim.getEyePosition());
+            float before = victim.getHealth();
+            ghost.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createAttackPacket(victim, false));
+            h.assertTrue(before - victim.getHealth() >= c.atLeast(), c.body().toShortString() + " carrying=" + c.carrying() + " took only " + (before - victim.getHealth()));
+            Possession.release(ghost);
+            victim.discard();
+        }
         h.succeed();
     }
 

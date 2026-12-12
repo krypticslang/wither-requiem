@@ -10,7 +10,11 @@
   ],
   "client": [
     "EntityMixin",
-    "GuiMixin"
+    "GuiMixin",
+    "CreeperSwellAccessor",
+    "HoglinAttackAccessor",
+    "ZoglinAttackAccessor",
+    "SpellcasterAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
