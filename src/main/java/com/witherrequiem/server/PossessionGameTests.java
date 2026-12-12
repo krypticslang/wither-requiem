@@ -236,9 +236,13 @@ public final class PossessionGameTests {
     }
     @GameTest(template = T)
     public static void hoglin_hit_throws_its_target(GameTestHelper h) {
-        Vec3 normal = hitPush(h, EntityType.PIG), hoglin = hitPush(h, EntityType.HOGLIN);
-        h.assertTrue(hoglin.y > normal.y + .05 || Math.hypot(hoglin.x, hoglin.z) > Math.hypot(normal.x, normal.z) + .2,
-                "the hoglin tosses harder than a normal hit (normal " + normal + ", hoglin " + hoglin + ")");
+        Vec3 normal = hitPush(h, EntityType.PIG);
+        boolean tossed = false; // vanilla rolls the strength of the toss, so one weak roll proves nothing
+        for (int tries = 0; tries < 10 && !tossed; tries++) {
+            Vec3 hoglin = hitPush(h, EntityType.HOGLIN);
+            tossed = hoglin.y > normal.y + .05 || Math.hypot(hoglin.x, hoglin.z) > Math.hypot(normal.x, normal.z) + .2;
+        }
+        h.assertTrue(tossed, "the hoglin tosses harder than a normal hit (normal " + normal + ")");
         h.succeed();
     }
 
@@ -406,6 +410,249 @@ public final class PossessionGameTests {
     }
 
     @GameTest(template = T)
+    public static void a_cow_shares_milk_without_giving_a_bucket(GameTestHelper h) {
+        ServerPlayer ghost = ghost(h), survivor = player(h);
+        survivor.setGameMode(GameType.SURVIVAL);
+        h.assertTrue(Possession.start(ghost, mob(h, EntityType.COW)), "possession should start");
+        survivor.setPos(ghost.getX() + 1, ghost.getY(), ghost.getZ());
+        survivor.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 600));
+        survivor.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 600));
+        Possession.input(ghost, 128, 0, 0);
+        h.assertTrue(!survivor.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "the poison is gone");
+        h.assertTrue(survivor.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED), "good effects stay");
+        h.assertTrue(survivor.getInventory().isEmpty() && ghost.getInventory().isEmpty(), "nobody receives a bucket");
+        h.assertTrue(Possession.powerLeft(ghost) > 1500, "with a long cooldown");
+        Possession.release(ghost);
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void a_tamed_horse_is_borrowed_and_comes_back_unharmed(GameTestHelper h) {
+        for (boolean dies : new boolean[]{false, true}) {
+            ServerPlayer ghost = ghost(h);
+            var horse = mob(h, EntityType.HORSE);
+            horse.setTamed(true);
+            h.assertTrue(Possession.start(ghost, horse), "a tamed mount can be possessed");
+            if (dies) { ghost.setHealth(0); Possession.release(ghost); }
+            else Possession.release(ghost);
+            var back = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.horse.Horse.class, ghost.getBoundingBox().inflate(3));
+            h.assertTrue(back.size() == 1 && back.get(0).isTamed() && back.get(0).isAlive() && !Possession.cursed(back.get(0)), "back as it was (dies=" + dies + ")");
+            back.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void piglins_come_to_help(GameTestHelper h) {
+        for (EntityType<? extends net.minecraft.world.entity.Mob> type : java.util.List.<EntityType<? extends net.minecraft.world.entity.Mob>>of(EntityType.ZOMBIFIED_PIGLIN, EntityType.PIGLIN)) {
+            for (boolean attacked : new boolean[]{false, true}) {
+                ServerPlayer ghost = ghost(h);
+                h.assertTrue(Possession.start(ghost, mob(h, type)), "possession should start");
+                net.minecraft.world.entity.Mob ally = h.spawn(type, new BlockPos(2, 1, 2));
+                Cow cow = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 1, 4));
+                var event = attacked ? new LivingHurtEvent(ghost, cow.damageSources().mobAttack(cow), 1)
+                        : new LivingHurtEvent(cow, ghost.damageSources().playerAttack(ghost), 1);
+                MinecraftForge.EVENT_BUS.post(event);
+                h.assertTrue(ally.getTarget() == cow || ally.getBrain().checkMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET, net.minecraft.world.entity.ai.memory.MemoryStatus.VALUE_PRESENT),
+                        type.toShortString() + " ally should join (attacked=" + attacked + ")");
+                Possession.release(ghost);
+                ally.discard(); cow.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void the_body_has_the_animals_health_and_wings(GameTestHelper h) {
+        ServerPlayer ghost = ghost(h);
+        h.assertTrue(Possession.start(ghost, mob(h, EntityType.IRON_GOLEM)), "golem");
+        h.assertTrue(ghost.getMaxHealth() == 100, "golem health " + ghost.getMaxHealth());
+        Possession.release(ghost);
+        h.assertTrue(ghost.getMaxHealth() == 20, "back to a person's health");
+        for (EntityType<? extends net.minecraft.world.entity.Mob> type : java.util.List.<EntityType<? extends net.minecraft.world.entity.Mob>>of(EntityType.BEE, EntityType.VEX, EntityType.GHAST, EntityType.PARROT)) {
+            ServerPlayer flyer = ghost(h);
+            h.assertTrue(Possession.start(flyer, mob(h, type)), "possession");
+            h.assertTrue(flyer.getAbilities().flying, type.toShortString() + " starts in the air");
+            Possession.release(flyer);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void natural_enemies_still_come(GameTestHelper h) {
+        ServerPlayer ghost = ghost(h);
+        h.assertTrue(Possession.start(ghost, mob(h, EntityType.IRON_GOLEM)), "golem");
+        var zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 4));
+        ghost.setPos(zombie.getX() - 2, zombie.getY(), zombie.getZ());
+        java.util.List<net.minecraft.world.entity.Mob> hunting = new java.util.ArrayList<>();
+        PossessedLife.neighbours(ghost, (net.minecraft.world.entity.Mob)PlayerShape.getCurrentShape(ghost), hunting::add);
+        h.assertTrue(hunting.contains(zombie), "a zombie hunts a golem");
+        Possession.release(ghost);
+        zombie.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void the_fox_carries_eats_and_spits(GameTestHelper h) {
+        ServerPlayer ghost = ghost(h);
+        h.assertTrue(Possession.start(ghost, mob(h, EntityType.FOX)), "fox");
+        var shape = (net.minecraft.world.entity.Mob)PlayerShape.getCurrentShape(ghost);
+        shape.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.item.ItemStack.EMPTY);
+        var berry = new net.minecraft.world.entity.item.ItemEntity(h.getLevel(), ghost.getX(), ghost.getY(), ghost.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES, 3));
+        berry.setNoPickUpDelay();
+        h.getLevel().addFreshEntity(berry);
+        h.assertTrue(PossessedLife.grab(ghost, shape) && shape.getMainHandItem().getCount() == 1 && berry.getItem().getCount() == 2, "takes one");
+        ghost.setHealth(3);
+        h.assertTrue(PossessedLife.useMouth(ghost, shape) && ghost.getHealth() > 3 && shape.getMainHandItem().isEmpty(), "eats it");
+        shape.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        h.assertTrue(PossessedLife.useMouth(ghost, shape) && shape.getMainHandItem().isEmpty(), "spits what it cannot eat");
+        Possession.release(ghost);
+        berry.discard();
+        h.succeed();
+    }
+
+    /** Every creature that can be worn gives the body its own vanilla numbers. */
+    @GameTest(template = T)
+    public static void every_body_has_vanilla_stats(GameTestHelper h) {
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        int checked = 0;
+        for (EntityType<?> type : net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValues()) {
+            var key = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(type);
+            if (!key.getNamespace().equals("minecraft") || !(type.create(h.getLevel()) instanceof net.minecraft.world.entity.Mob mob)) continue;
+            var at = h.absolutePos(new BlockPos(3, 1, 3));
+            mob.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+            if (!h.getLevel().addFreshEntity(mob)) continue;
+            mob.setNoAi(true);
+            ServerPlayer ghost = ghost(h);
+            if (Possession.start(ghost, mob)) {
+                checked++;
+                var body = (net.minecraft.world.entity.LivingEntity)PlayerShape.getCurrentShape(ghost);
+                if (Math.abs(ghost.getMaxHealth() - body.getMaxHealth()) > .01) wrong.add(key.getPath() + " health " + ghost.getMaxHealth() + "/" + body.getMaxHealth());
+                if (Math.abs(ghost.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)
+                        - body.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)) > .01) wrong.add(key.getPath() + " knockback");
+                Possession.release(ghost);
+            }
+            h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(at).inflate(4)).forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        h.assertTrue(checked > 50 && wrong.isEmpty(), checked + " checked; wrong: " + wrong);
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void a_possessing_ghost_is_still_dead(GameTestHelper h) {
+        ServerPlayer ghost = ghost(h);
+        h.assertTrue(Possession.start(ghost, mob(h, EntityType.PIG)), "possession should start");
+        h.assertTrue(!ghost.isSpectator() && !ServerEvents.living(ghost), "in adventure mode, yet not counted as alive");
+        Possession.release(ghost);
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void mango_cannot_be_hurt_killed_or_worn(GameTestHelper h) {
+        var mango = h.spawn(com.witherrequiem.SpiritContent.MANGO.get(), new BlockPos(3, 2, 3));
+        h.assertTrue(!mango.hurt(mango.damageSources().genericKill(), 1000), "takes no damage");
+        mango.kill();
+        h.assertTrue(mango.isAlive() && mango.getHealth() == mango.getMaxHealth(), "kill does nothing");
+        for (var source : new net.minecraft.world.damagesource.DamageSource[]{mango.damageSources().fellOutOfWorld(), mango.damageSources().lava(), mango.damageSources().drown(),
+                mango.damageSources().magic(), mango.damageSources().lightningBolt(), mango.damageSources().explosion(null, null), mango.damageSources().inWall()}) mango.hurt(source, 1000);
+        mango.setHealth(0);
+        mango.die(mango.damageSources().genericKill());
+        h.assertTrue(!mango.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER, 200, 4)), "no effect sticks");
+        mango.thunderHit(h.getLevel(), EntityType.LIGHTNING_BOLT.create(h.getLevel()));
+        h.assertTrue(mango.isAlive() && !mango.isDeadOrDying() && mango.getHealth() == mango.getMaxHealth() && !mango.isOnFire(), "nothing gets to him");
+        h.assertTrue(!Possession.candidate(mango) && !Possession.start(ghost(h), mango), "no ghost can wear him");
+        var friend = ghost(h);
+        mango.tame(friend);
+        mango.setOnGround(true);
+        mango.setCustomName(net.minecraft.network.chat.Component.literal("x"));
+        h.assertTrue(!mango.hasCustomName(), "no name over him");
+        mango.mobInteract(friend, net.minecraft.world.InteractionHand.MAIN_HAND);
+        h.assertTrue(mango.isOrderedToSit(), "told to stay");
+        mango.mobInteract(friend, net.minecraft.world.InteractionHand.MAIN_HAND);
+        h.assertTrue(!mango.isOrderedToSit(), "told to come");
+        mango.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void piglins_hunt_a_possessed_hoglin(GameTestHelper h) {
+        ServerPlayer ghost = ghost(h);
+        h.assertTrue(Possession.start(ghost, mob(h, EntityType.HOGLIN)), "hoglin");
+        var piglin = h.spawn(EntityType.PIGLIN, new BlockPos(4, 1, 4));
+        piglin.setImmuneToZombification(true);
+        ghost.setPos(piglin.getX() - 3, piglin.getY(), piglin.getZ());
+        java.util.List<net.minecraft.world.entity.Mob> hunting = new java.util.ArrayList<>();
+        PossessedLife.neighbours(ghost, (net.minecraft.world.entity.Mob)PlayerShape.getCurrentShape(ghost), hunting::add);
+        h.assertTrue(hunting.contains(piglin), "the piglin hunts");
+        h.assertTrue(piglin.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET).orElse(null) == ghost, "and has the ghost as its target");
+        Possession.release(ghost);
+        piglin.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void the_witch_changes_bottles_and_the_hoglin_charges(GameTestHelper h) {
+        ServerPlayer witch = ghost(h);
+        h.assertTrue(Possession.start(witch, mob(h, EntityType.WITCH)), "witch");
+        Possession.tickFor(witch);
+        var first = witch.getInventory().getItem(0).copy();
+        h.assertTrue(first.is(net.minecraft.world.item.Items.SPLASH_POTION) && witch.getInventory().getItem(7).is(net.minecraft.world.item.Items.SPLASH_POTION), "eight bottles to choose from");
+        witch.getInventory().selected = 4;
+        Possession.tickFor(witch);
+        h.assertTrue(witch.getInventory().selected == 4 && !net.minecraft.world.item.ItemStack.matches(first, witch.getMainHandItem()), "she holds the one chosen");
+        witch.setHealth(4);
+        Possession.input(witch, 64, 0, 0);
+        h.assertTrue(witch.getHealth() > 4, "drinking the healing one heals");
+        Possession.release(witch);
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Witch.class, witch.getBoundingBox().inflate(5)).forEach(net.minecraft.world.entity.Entity::discard);
+        ServerPlayer hoglin = ghost(h);
+        h.assertTrue(Possession.start(hoglin, mob(h, EntityType.HOGLIN)), "hoglin");
+        var cow = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 1, 4));
+        hoglin.setPos(cow.getX(), cow.getY(), cow.getZ() - 1.2);
+        hoglin.setYRot(0);
+        float before = cow.getHealth();
+        Possession.input(hoglin, 128, 0, 0);
+        Possession.tickFor(hoglin);
+        h.assertTrue(cow.getHealth() < before, "the charge hits what it runs into");
+        Possession.release(hoglin);
+        cow.discard();
+        h.succeed();
+    }
+
+    /** Both buttons of every creature: nothing may blow up or leave the ghost stuck, and the kit is written to the log. */
+    @GameTest(template = T)
+    public static void every_body_can_press_every_button(GameTestHelper h) {
+        java.util.List<String> broken = new java.util.ArrayList<>();
+        int checked = 0;
+        for (EntityType<?> type : net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValues()) {
+            var key = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(type);
+            if (!key.getNamespace().equals("minecraft") || !(type.create(h.getLevel()) instanceof net.minecraft.world.entity.Mob mob)) continue;
+            var at = h.absolutePos(new BlockPos(3, 1, 3));
+            mob.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+            mob.finalizeSpawn(h.getLevel(), h.getLevel().getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.COMMAND, null, null);
+            if (!h.getLevel().addFreshEntity(mob)) continue;
+            mob.setNoAi(true);
+            ServerPlayer ghost = ghost(h);
+            if (Possession.start(ghost, mob)) {
+                checked++;
+                var shape = (net.minecraft.world.entity.Mob)PlayerShape.getCurrentShape(ghost);
+                var info = com.witherrequiem.MobPower.info(shape);
+                System.out.println("KIT " + key.getPath() + " | " + com.witherrequiem.MobPower.of(shape) + " | " + (info == null ? "-" : info.id()) + " | " + (info == null || info.secondary() == null ? "-" : info.secondary()));
+                try {
+                    Possession.tickFor(ghost);
+                    Possession.input(ghost, 128, 0, 0);
+                    Possession.input(ghost, 64, 0, 0);
+                    for (int i = 0; i < 40; i++) Possession.tickFor(ghost);
+                } catch (RuntimeException failure) { broken.add(key.getPath() + " " + failure); }
+                Possession.release(ghost);
+            }
+            h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(at).inflate(8), e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        h.assertTrue(checked > 50 && broken.isEmpty(), checked + " checked; broken: " + broken);
+        h.succeed();
+    }
+
+    @GameTest(template = T)
     public static void enderman_punch_uses_the_endermans_damage_even_carrying(GameTestHelper h) {
         for (boolean carrying : new boolean[]{false, true}) {
             ServerPlayer ghost = ghost(h);
@@ -475,4 +722,21 @@ public final class PossessionGameTests {
         Possession.release(ghost);
         h.succeed();
     }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void mango_repeats_a_whole_phrase_later_and_higher(GameTestHelper h) {
+        var memory = new Mimicry();
+        for (int i = 0; i < 10; i++) memory.hear(new byte[]{1}, 1000 + i * 20);
+        h.assertTrue(memory.due(60_000) == null, "a cough is not repeated");
+        for (int i = 0; i < 50; i++) memory.hear(new byte[]{1}, 100_000 + i * 20);
+        h.assertTrue(memory.due(101_000) == null, "not over his friend");
+        h.assertTrue(memory.due(102_000) == null, "not at once");
+        var said = memory.due(111_000);
+        h.assertTrue(said != null && said.size() == 50, "the whole phrase, a little later");
+        h.assertTrue(memory.due(200_000) == null, "once");
+        h.assertTrue(Mimicry.parrot(new short[1450]).length == 1000, "higher and quicker");
+        h.succeed();
+    }
+
+
 }

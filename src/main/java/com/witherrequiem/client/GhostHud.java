@@ -148,7 +148,8 @@ public final class GhostHud {
     @SubscribeEvent public static void lockSlot(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
         var mc = Minecraft.getInstance();
         if (!piloting() || mc.player == null) return;
-        mc.player.getInventory().selected = 0;
+        if (!witch()) mc.player.getInventory().selected = 0;
+        else if (mc.player.getInventory().selected > 7) mc.player.getInventory().selected = 7;
         while (mc.options.keySwapOffhand.consumeClick()) { }
     }
     /** An animal has no inventory, no creative menu and no hotbar to scroll. */
@@ -156,7 +157,12 @@ public final class GhostHud {
         if (piloting() && (e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen<?>
                 || e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) e.setCanceled(true);
     }
-    @SubscribeEvent public static void noScroll(InputEvent.MouseScrollingEvent e) { if (piloting()) e.setCanceled(true); }
+    /** A witch picks her bottle from the hotbar. */
+    static boolean witch() {
+        var player = Minecraft.getInstance().player;
+        return player != null && tocraft.walkers.api.PlayerShape.getCurrentShape(player) instanceof net.minecraft.world.entity.monster.Witch;
+    }
+    @SubscribeEvent public static void noScroll(InputEvent.MouseScrollingEvent e) { if (piloting() && !witch()) e.setCanceled(true); }
     /** Attacking is the animal's own; using items and blocks is not allowed, so the special key is the only right click. */
     @SubscribeEvent public static void click(InputEvent.InteractionKeyMappingTriggered e) {
         if (e.isUseItem() && (piloting() || SpectatorUi.spectating())) { e.setCanceled(true); e.setSwingHand(false); }
@@ -218,7 +224,7 @@ public final class GhostHud {
             var mc = Minecraft.getInstance();
             if (PlayerShape.getCurrentShape(mc.player) instanceof Mob mob && MobPower.info(mob) != null) power(g, font, mob, w, h, scale);
         }
-        if (piloting() || SpectatorUi.spectating() && Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player) {
+        if (!piloting() && SpectatorUi.spectating() && Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player) { // inside an animal the vanilla one is there
             g.fill(w/2-2,h/2,w/2+3,h/2+1,0xCFCAB8E3);g.fill(w/2,h/2-2,w/2+1,h/2+3,0xCFCAB8E3);
         }
     }

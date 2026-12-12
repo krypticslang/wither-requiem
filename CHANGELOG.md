@@ -1,5 +1,109 @@
 # Changelog
 
+## 1.11.3
+
+- La voz al poseer es la tuya, sin filtros; sale del mob y no hace falta radio.
+- La radio se puede craftear con amatista o con cuarzo.
+- La bruja elige su poción en la barra (rueda o números 1-8): clic derecho la lanza, Shift + clic derecho la bebe.
+
+## 1.11.2
+
+- Al poseer un mob eres como un superviviente: solo te oyen los cercanos y solo oyes a los supervivientes; la radio y la voz de los muertos no cuentan.
+
+## 1.11.1
+
+- Mango vuelve cuando su amigo posee un mob y se posa sobre su cabeza; también vuelve al revivir.
+- Se sumerge con su amigo en vez de quedarse flotando.
+
+## 1.11.0
+
+- Un fantasma que posee un mob puede hablar con los vivos cercanos (32 bloques) con la voz de ese mob; cada mob tiene la suya y las crías suenan más agudas. Cerca no hace falta radio, y la radio no se duplica.
+- Mango desaparece si su amigo muere, pasa a espectador o se sale. Vuelve con `/mango`.
+- Mango repite un poco más bajito.
+
+## 1.10.0
+
+- Con Simple Voice Chat, Mango repite de vez en cuando lo que dijo su amigo, con voz de pájaro. Solo se guarda la última frase, en memoria.
+
+## 1.9.4
+
+- Mango se queda en el hombro aunque nades, saltes o recibas daño. Solo se baja con Shift.
+
+## 1.9.3
+
+- Mango ya no muestra nombre ni mensajes en pantalla.
+- Se porta como un loro normal: clic derecho lo sienta o lo levanta, te sigue, camina sobre él para que suba al hombro y se baja al saltar, mojarte o recibir daño (ya no con Shift).
+
+## 1.9.2
+
+- Mango come, bebe y eructa mucho más bajito y con el tono normal del juego.
+
+## 1.9.1
+
+- Mango: casco y peto propios, hechos con la armadura de diamante del juego.
+- Vuela delante de su amigo a beber la poción (Nether), la leche (al volver) o comer la manzana (3 corazones o menos), con sonido.
+- Nada lo mata: tampoco efectos, rayos ni otros mods que le bajen la vida.
+
+## 1.9.0
+
+- Las habilidades que se apuntan (teletransporte, pociones, saltos y embestidas, colmillos y vexes del evoker, rayo, lengua, espejismo) se usan manteniendo el botón: aparece una mira gris con la trayectoria y se lanza al soltar. Clic izquierdo cancela.
+
+## 1.8.3
+
+- El globo de Mango va anclado a su cabeza: gira e inclina con ella.
+
+## 1.8.2 — Todos los kits
+
+- Revisados todos los mobs contra vanilla (tabla en HABILIDADES.md).
+- Nuevo: ajolote (hacerse el muerto), calamares (tinta), rana (lengüetazo), panda (rodar), golem (amapola), evoker (vexes), loro (imitar), ilusionista (espejismo), blaze (ráfaga de tres), zorro (abalanzarse con la boca vacía), guardián (púas), delfín (gracia a nadadores), muñeco de nieve (deja nieve), saqueadores y silverfish (acuden en grupo).
+
+## 1.8.1 — Kits pulidos y Mango mejor vestido
+
+- Hoglin y zoglin: Usar embiste y lanza lo que atropella. Ravager: rugido.
+- La bruja enseña en la mano la poción que va a tirar y cambia según el objetivo (o rota si no hay nadie).
+- Los piglins cazan al hoglin poseído; zoglins, ajolotes y ranas también atacan a sus presas.
+- Slime, rana, delfín y camello se abalanzan; el allay recoge y suelta objetos.
+- Mango: textura de ninfa de «Iron's Bountiful Birds» (Iron_Pegasus, con permiso), armadura de diamante y globo del tamaño de su cabeza.
+
+## 1.8.0 — Mango
+
+- `/mango <jugador>` (operadores): Mango, una cacatúa ninfa, llega volando desde lejos. Al mirarlo queda domado. `/mango quitar` lo retira.
+- Va en el hombro (al agacharte da un vuelo corto). No da ninguna ayuda, no se puede poseer y nada lo daña.
+- Gestos solo visuales: poción de fuego en el Nether, manzana dorada si tienes poca vida, casco de cristal bajo el agua y armadura de diamante en la batalla final.
+
+## 1.7.1 — Los muertos siguen muertos
+
+- Un fantasma dentro de un mob ya no cuenta como vivo para «último en pie» ni derrota, no atrae phantoms y las habilidades sobre supervivientes no lo toman.
+- Los fantasmas tienen un contorno violeta que ven los demás fantasmas (sustituye al halo).
+- Sobre cada fantasma se lee su nombre (solo lo ven los fantasmas).
+- Stats de vanilla: el lobo vuelve a 8 de vida y el cuerpo resiste el empuje como el mob.
+
+## 1.7.0 — Poseer como el mob de verdad
+
+- Vida real del mob (golem 100, ravager 100…); el lobo tiene la del lobo domado (20).
+- Vex, ghast, abeja, murciélago, allay y fantasmas voladores aparecen ya volando; loro y blaze también empiezan en el aire.
+- Quien caza o huye de esa especie en vanilla lo hace contigo (zombis contra golem, lobos contra oveja…). Los zorros y conejos ya no huyen de ti como de un jugador.
+- Zorro: recoge lo que le tiran; Usar lo come o lo escupe; agachado + Usar lo suelta.
+- Habilidades nuevas: abalanzarse (lobo, araña, vex, phantom, gato, ocelote), rayo (guardián), embestida (cabra), bruja que elige y bebe pociones como la real y resiste magia.
+- Lobos, abejas y osos polares acuden en manada. Fuera «enojarse».
+- Halo violeta muy tenue en los fantasmas, visible solo para otros fantasmas.
+- Arreglada la animación de calamar y gallina; golem, ravager, warden y oso muestran su golpe.
+- La toxina en primera persona ya no tapa la pantalla: solo queda el anillo del suelo.
+- Cliente y servidor deben usar esta versión.
+
+## 1.6.4 — Manada de piglins
+
+- Piglin y piglin zombificado: al pegar o recibir un golpe, los de tu especie que estén cerca atacan al otro (32 bloques los zombificados, 20 los piglins).
+- Se quitó «enojarse» del golem de hierro y del piglin zombificado.
+- Al agacharte poseyendo un mob, la cámara ahora baja en todos los cuerpos.
+
+## 1.6.3 — Caballos, leche y arreglos al poseer
+
+- Se pueden poseer caballos, burros, mulas y llamas domados. Al soltarlos vuelven como estaban: conservan la montura, no atacan a nadie y no mueren si el cuerpo cae (quedan con medio corazón).
+- Vaca y cabra: en vez de limpiarse sus propios efectos, «Dar leche» quita los efectos malos a los supervivientes a 4 bloques. No entrega cubetas. Recarga de 90 s.
+- Al poseer ya no sale una segunda mira encima de la normal.
+- Al poseer ya no se ven nombres ni corazones a través de las paredes.
+
 ## 1.6.2 — Rastro de posesión
 
 - El mob poseído suelta de vez en cuando una motita morada. En primera persona no aparece en tu propia vista.

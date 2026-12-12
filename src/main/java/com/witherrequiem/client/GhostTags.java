@@ -28,7 +28,7 @@ public final class GhostTags {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.options.hideGui) return;
-        if (!(SpectatorUi.spectating() || GhostHud.piloting())) return;
+        if (!(SpectatorUi.spectating() && !GhostHud.piloting())) return;
         var camera = event.getCamera().getPosition(); var pose = event.getPoseStack(); float pt = event.getPartialTick();
         var buffers = mc.renderBuffers().bufferSource();
         boolean any = false;
@@ -57,7 +57,7 @@ public final class GhostTags {
     /** Our tag already carries the name, so the vanilla one must not be drawn over the hearts. */
     @SubscribeEvent public static void nameTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
         var mc = Minecraft.getInstance();
-        if (event.getEntity() instanceof Player p && !mc.options.hideGui && (SpectatorUi.spectating() || GhostHud.piloting()) && tagged(p))
+        if (event.getEntity() instanceof Player p && !mc.options.hideGui && (SpectatorUi.spectating() && !GhostHud.piloting()) && tagged(p))
             event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
     }
 

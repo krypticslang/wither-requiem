@@ -47,7 +47,7 @@ final class SurvivorTarget {
         var t = current();
         if (t == null || mc.level == null) return null;
         var player = mc.level.getPlayerByUUID(t.id());
-        return player != null && player.isAlive() && !player.isSpectator() ? player : null;
+        return player != null && player.isAlive() && !player.isSpectator() && tocraft.walkers.api.PlayerShape.getCurrentShape(player) == null ? player : null;
     }
 
     /**

@@ -5,9 +5,10 @@
     "IRI"
   ],
   "key": {
-    "A": {
-      "item": "minecraft:amethyst_shard"
-    },
+    "A": [
+      { "item": "minecraft:amethyst_shard" },
+      { "item": "minecraft:quartz" }
+    ],
     "I": {
       "item": "minecraft:iron_ingot"
     },

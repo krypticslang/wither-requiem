@@ -96,6 +96,7 @@ public final class SpiritVisuals {
             if (e!=null && e.isAlive() && key.kind()<2) {
                 double w=e.getBbWidth()*.5+.15, h=e.getBbHeight();
                 if (ended) burst(key.kind(),e,w,h);
+                else if (key.kind()==1 && e==mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {} // no spores in your face
                 else if (key.kind()==1) {
                     if (now%4==0) world.addParticle(ModParticles.TOXIN_SPORE.get(),e.getX()+(rnd.nextDouble()-.5)*2*w,e.getY()+rnd.nextDouble()*h,e.getZ()+(rnd.nextDouble()-.5)*2*w,0,.01,0);
                     if (now%9==0) world.addParticle(ModParticles.TOXIN_DRIP.get(),e.getX()+(rnd.nextDouble()-.5)*2*w,e.getY()+h*(.7+.3*rnd.nextDouble()),e.getZ()+(rnd.nextDouble()-.5)*2*w,0,-.02,0);
@@ -133,14 +134,17 @@ public final class SpiritVisuals {
             pose.translate(Mth.lerp(pt,entity.xOld,entity.getX())-camera.x,Mth.lerp(pt,entity.yOld,entity.getY())-camera.y,
                     Mth.lerp(pt,entity.zOld,entity.getZ())-camera.z);
             if (key.kind()==0) ShieldFx.render(pose,buffers,entity,(float)(now-timer.start()),(float)(timer.end()-now),entity==mc.getCameraEntity()&&mc.options.getCameraType().isFirstPerson());
-            else { toxin(pose,buffers,entity,t,pt,a); ShieldFx.swirl(pose.last(),buffers.getBuffer(ShieldFx.PAINT),entity,t,a); }
+            else {
+                boolean own=entity==mc.getCameraEntity()&&mc.options.getCameraType().isFirstPerson(); // in your own eyes only the floor ring
+                toxin(pose,buffers,entity,t,pt,a,own); if (!own) ShieldFx.swirl(pose.last(),buffers.getBuffer(ShieldFx.PAINT),entity,t,a);
+            }
             pose.popPose();
         }
         buffers.endBatch(ShieldFx.SOLID);buffers.endBatch(ShieldFx.GLOW);buffers.endBatch(ShieldFx.PAINT);buffers.endBatch(RING);buffers.endBatch(ARROW);buffers.endBatch(ZONE);
     }
 
     /** The toxin, in pixel art: a ring on the floor, arrows that keep falling. */
-    private static void toxin(PoseStack pose,MultiBufferSource.BufferSource buffers,Entity e,float t,float pt,float a) {
+    private static void toxin(PoseStack pose,MultiBufferSource.BufferSource buffers,Entity e,float t,float pt,float a,boolean own) {
         var m=pose.last();
         // The ring stays where the creature last stood: jumping or falling does not move it.
         double[] ground=GROUND.computeIfAbsent(e.getId(),k->new double[]{e.getY()});
@@ -154,6 +158,7 @@ public final class SpiritVisuals {
         flat(buffers.getBuffer(RING),m,texel*grow,floor,(int)(190*pulse*a),frame/3F,(frame+1)/3F);
         float phase=(t%40)/40, step=(float)Math.floor(phase*7)/7; // a ripple leaves the ring in steps, like frames
         flat(buffers.getBuffer(RING),m,texel*(1+.75F*step)*grow,floor+.004F,(int)(95*(1-phase)*a),frame/3F,(frame+1)/3F);
+        if (own) return;
         var cam=Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         float big=ShieldFx.size(e); int arrows=5+(int)((big-1)*4);
         for (int k=0;k<arrows;k++) {

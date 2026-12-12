@@ -56,7 +56,9 @@ public class VoicePlugin implements VoicechatPlugin {
 
     @Override public String getPluginId() { return "witherrequiem"; }
 
-    @Override public void initialize(VoicechatApi a) {}
+    private final MangoEcho mango = new MangoEcho();
+
+    @Override public void initialize(VoicechatApi a) { net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(mango::tick); }
 
     @Override
     public void registerEvents(EventRegistration reg) {
@@ -74,7 +76,7 @@ public class VoicePlugin implements VoicechatPlugin {
         var rc = e.getReceiverConnection();
         if (rc == null || !(rc.getPlayer().getPlayer() instanceof ServerPlayer receiver) || !Voice.isGhost(receiver)) return;
         ServerPlayer sender = receiver.server.getPlayerList().getPlayer(packet.getSender());
-        if (sender != null && !Voice.isGhost(sender)) e.cancel();
+        if (sender != null && !Voice.isGhost(sender) && !Possession.isPossessing(receiver)) e.cancel(); // a worn body has ears
     }
 
     private void onMic(MicrophonePacketEvent e) {
@@ -90,6 +92,9 @@ public class VoicePlugin implements VoicechatPlugin {
         VoicechatConnection sc = e.getSenderConnection();
         if (sc == null || !(sc.getPlayer().getPlayer() instanceof ServerPlayer sender)) return;
         Voice.markMic(sender.getUUID());
+        // Mango listens to the living, and only while he is at hand (the check is a plain read, safe off the server thread).
+        if (!Voice.isGhost(sender) && !e.getPacket().isWhispering() && MangoKeeper.friend(sender.getUUID()))
+            mango.hear(v, sender.getUUID(), e.getPacket().getOpusEncodedData());
         if (!Voice.enabled()) return; // kill switch: behave exactly like vanilla Simple Voice Chat
 
         String lb = Voice.loopback(sender.getUUID());
@@ -119,12 +124,24 @@ public class VoicePlugin implements VoicechatPlugin {
         byte[] ghostlyBytes = null;
         short[] heavy = null;
         Map<Integer, byte[]> heavyByGain = new java.util.HashMap<>();
+        var shape = ghost ? Possession.shapeOf(sender) : null;
+        double reach = packet.isWhispering() ? WHISPER_REACH : BEAST_REACH;
 
         for (ServerPlayer r : sender.server.getPlayerList().getPlayers()) {
             if (r == sender) continue;
             VoicechatConnection conn = v.getConnectionOf(r.getUUID());
             if (conn == null || !conn.isConnected()) continue;
-            boolean rGhost = Voice.isGhost(r);
+            boolean rGhost = Voice.isGhost(r), rWorn = Possession.isPossessing(r);
+
+            // In a mob's body a ghost is a player again, heard from the mob: only the survivors nearby hear them, no radio.
+            if (shape != null) {
+                if (rGhost && !rWorn || r.level() != sender.level() || r.distanceToSqr(sender) >= reach * reach || Voice.isSilenced(r.getUUID())) continue;
+                v.sendEntitySoundPacketTo(conn, packet.entitySoundPacketBuilder().entityUuid(sender.getUUID())
+                        .opusEncodedData(packet.getOpusEncodedData()).distance((float) reach).whispering(packet.isWhispering()).build());
+                continue;
+            }
+            // And they hear only the living, by ear: neither the dead nor a radio reaches inside.
+            if (rWorn) continue;
 
             if (ghost && rGhost) { // dead to dead: clear
                 v.sendStaticSoundPacketTo(conn, packet.toStaticSoundPacket());
@@ -160,6 +177,7 @@ public class VoicePlugin implements VoicechatPlugin {
         }
     }
 
+    private static final double BEAST_REACH = 32, WHISPER_REACH = 10;
     /** Once every 2 s per speaker: who is speaking, in what state, and what each listener's connection looks like. */
     private void debugLog(VoicechatServerApi v, ServerPlayer sender, boolean ghost) {
         long now = System.nanoTime();

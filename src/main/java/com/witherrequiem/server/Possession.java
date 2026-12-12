@@ -57,7 +57,7 @@ public final class Possession {
 
     private static final class Ride {
         final EntityType<?> type; final CompoundTag saved; final Mob shape; final GameType returnMode; final long until;
-        long nextSpecial, nextHit, nextHands; int fuse = -1, powerTotal, draw = -1;
+        long nextSpecial, nextHit, nextHands; int fuse = -1, powerTotal, draw = -1, charge;
         boolean dance;
         Ride(EntityType<?> type, CompoundTag saved, Mob shape, GameType returnMode, long now) {
             this.type = type; this.saved = saved; this.shape = shape; this.returnMode = returnMode; until = now + DURATION;
@@ -65,6 +65,8 @@ public final class Possession {
     }
 
     public static boolean isPossessing(Player player) { return player instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID()); }
+    /** The body a ghost is wearing, or null. */
+    static Mob shapeOf(ServerPlayer ghost) { Ride r = ACTIVE.get(ghost.getUUID()); return r == null ? null : r.shape; }
     static boolean active(ServerPlayer ghost) { return ACTIVE.containsKey(ghost.getUUID()); }
     /** The client only needs to know that the body is its own; it renders itself as the animal. */
     static int entityId(ServerPlayer ghost) { return active(ghost) ? ghost.getId() : -1; }
@@ -77,11 +79,11 @@ public final class Possession {
 
     /** Pets, named animals, villagers, raiders and anything attached to something else stay out of reach. */
     static boolean possessable(Mob mob) {
+        if (mob instanceof com.witherrequiem.entity.Mango) return false; // not for anything in the world
         var key = ForgeRegistries.ENTITY_TYPES.getKey(mob.getType());
         if (key != null && BLOCKED_MODS.contains(key.getNamespace())) return false;
         if (mob.hasCustomName() || mob.isPassenger() || mob.isVehicle() || mob.isLeashed() || mob instanceof AbstractVillager) return false;
         if (mob instanceof net.minecraft.world.entity.TamableAnimal pet && pet.isTame()) return false;
-        if (mob instanceof AbstractHorse horse && horse.isTamed()) return false;
         return !(mob instanceof Raider raider && raider.getCurrentRaid() != null);
     }
     /** What the ghost's screen may offer as a body: the same rules start() applies, without the ones only the server can know. */
@@ -114,6 +116,9 @@ public final class Possession {
             }
         } finally { internal = false; }
         if (!ok) return false;
+        PossessedLife.health(ghost, shape);
+        if (PossessedLife.alwaysFlies(shape)) ghost.teleportTo(level, ghost.getX(), ghost.getY() + 1, ghost.getZ(), ghost.getYRot(), ghost.getXRot()); // airborne, not sunk into the floor
+        PossessedLife.takeOff(ghost, shape);
         float ratio = mob.getMaxHealth() > 0 ? mob.getHealth() / mob.getMaxHealth() : 1;
         ghost.setHealth(Math.max(1, ghost.getMaxHealth() * ratio));
         markPersisted(ghost, returnMode);
@@ -147,17 +152,23 @@ public final class Possession {
     /** The slot is locked: whatever the player scrolls, swaps or drops, the body keeps holding what the animal holds. */
     private static void keepGear(ServerPlayer ghost, Mob shape) {
         boolean changed = false;
-        if (ghost.getInventory().selected != 0) {
+        // A witch's hotbar is her bag of bottles: whichever is picked is the one in her hand.
+        int bag = shape instanceof net.minecraft.world.entity.monster.Witch ? PossessedPowers.BOTTLES.size() : 1;
+        for (int i = 0; bag > 1 && i < bag; i++)
+            if (!ItemStack.matches(ghost.getInventory().getItem(i), PossessedPowers.bottle(i))) { ghost.getInventory().setItem(i, PossessedPowers.bottle(i)); changed = true; }
+        if (bag > 1) shape.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, PossessedPowers.bottle(Math.min(ghost.getInventory().selected, bag - 1)));
+        if (ghost.getInventory().selected >= bag) {
             ghost.getInventory().selected = 0;
             ghost.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
         }
         for (var slot : GEAR) {
+            if (bag > 1 && slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND) continue;
             ItemStack want = slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND && shape instanceof net.minecraft.world.entity.monster.EnderMan em && em.getCarriedBlock() != null
                     ? new ItemStack(em.getCarriedBlock().getBlock()) : shape.getItemBySlot(slot), have = slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND
                     ? ghost.getInventory().getItem(0) : ghost.getItemBySlot(slot);
-            if (!ItemStack.matches(want, have) && have.getItem() != want.getItem()) { put(ghost, slot, want.copy()); changed = true; }
+            if (!ItemStack.matches(want, have) && (have.getItem() != want.getItem() || shape instanceof net.minecraft.world.entity.monster.Witch)) { put(ghost, slot, want.copy()); changed = true; }
         }
-        for (int i = 1; i < 9; i++) if (!ghost.getInventory().getItem(i).isEmpty()) { ghost.getInventory().setItem(i, ItemStack.EMPTY); changed = true; }
+        for (int i = bag; i < 9; i++) if (!ghost.getInventory().getItem(i).isEmpty()) { ghost.getInventory().setItem(i, ItemStack.EMPTY); changed = true; }
         if (changed) ghost.inventoryMenu.broadcastChanges();
     }
     private static void restoreInventory(ServerPlayer ghost) {
@@ -209,6 +220,12 @@ public final class Possession {
             com.witherrequiem.net.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> ghost), new com.witherrequiem.net.Net.SpiritVisual(ghost.getId(), 3, r.dance ? 1 : 0));
             return;
         }
+        if (power == MobPower.MILK) {
+            boolean shared = shareMilk(ghost);
+            r.nextSpecial = now + (shared ? power.cooldown : 10); r.powerTotal = shared ? power.cooldown : 0;
+            if (shared) GhostPerks.sync(ghost); else GhostPerks.feedback(ghost, "milk_none");
+            return;
+        }
         int drawTime = power == MobPower.RANGED ? drawTime(r.shape) : 0;
         if (drawTime > 0) { // bows, crossbows and tridents are drawn first, so the arm and the item animate
             if (r.draw >= 0) return;
@@ -221,18 +238,77 @@ public final class Possession {
         boolean used; int cooldown;
         if (power != MobPower.NONE) {
             used = PossessedPowers.use(ghost, r.shape, power); cooldown = power.cooldown;
+            if (power == MobPower.FOX) { PossessedLife.rememberMouth(r.saved, r.shape); keepBody(ghost, r.type, r.saved); keepGear(ghost, r.shape); }
         } else {
             var ability = MobPower.ability(r.shape);
             if (ability == null) { r.nextSpecial = now + 4; return; }
             used = PossessedPowers.ability(ghost, r.shape, ability); cooldown = ability.getCooldown(r.shape);
         }
+        if (used && power == MobPower.CHARGE) r.charge = 14;
         r.nextSpecial = now + (used ? cooldown : 4);
         r.powerTotal = used ? cooldown : 0;
         if (used) { animate(ghost); GhostPerks.sync(ghost); }
     }
+    /**
+     * What a bucket of milk would do, poured straight onto the survivors next to the animal: no bucket, so no iron changes hands.
+     * Only bad effects that milk cures go away; the price of a ghost ability stays.
+     */
+    private static boolean shareMilk(ServerPlayer ghost) {
+        var milk = new ItemStack(net.minecraft.world.item.Items.MILK_BUCKET);
+        boolean helped = false;
+        for (ServerPlayer p : ghost.serverLevel().getPlayers(p -> p != ghost && p.isAlive() && !p.isSpectator() && !active(p) && p.distanceToSqr(ghost) <= 16)) {
+            var bad = p.getActiveEffects().stream().filter(e -> e.getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL
+                    && e.isCurativeItem(milk) && !"witherrequiem".equals(ForgeRegistries.MOB_EFFECTS.getKey(e.getEffect()).getNamespace()))
+                    .map(net.minecraft.world.effect.MobEffectInstance::getEffect).toList();
+            if (bad.isEmpty()) continue;
+            bad.forEach(p::removeEffect);
+            ghost.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1, p.getZ(), 8, .35, .5, .35, 0);
+            helped = true;
+        }
+        if (helped) ghost.level().playSound(null, ghost.blockPosition(), SoundEvents.COW_MILK, net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+        return helped;
+    }
+    /** Piglins stick together: a blow taken or given calls every nearby relative of the body onto the other side of it. */
+    @SubscribeEvent public static void pack(LivingHurtEvent e) {
+        if (e.getEntity().level().isClientSide) return;
+        var attacker = e.getSource().getEntity();
+        if (e.getEntity() instanceof ServerPlayer ghost && ACTIVE.containsKey(ghost.getUUID())) {
+            if (attacker instanceof LivingEntity foe) rally(ghost, ACTIVE.get(ghost.getUUID()), foe);
+        } else if (attacker instanceof ServerPlayer ghost && ACTIVE.containsKey(ghost.getUUID())) rally(ghost, ACTIVE.get(ghost.getUUID()), e.getEntity());
+        else if (attacker instanceof Mob body) // an empty-handed swing is dealt by the worn body itself
+            for (var entry : ACTIVE.entrySet()) {
+                var ghost = body.level().getServer().getPlayerList().getPlayer(entry.getKey());
+                if (ghost != null && entry.getValue().shape == body) rally(ghost, entry.getValue(), e.getEntity());
+            }
+    }
+    private static void rally(ServerPlayer ghost, Ride r, LivingEntity foe) {
+        boolean undead = r.shape instanceof net.minecraft.world.entity.monster.ZombifiedPiglin;
+        boolean herd = r.shape instanceof net.minecraft.world.entity.raid.Raider || r.shape instanceof net.minecraft.world.entity.monster.Silverfish
+                || r.shape instanceof net.minecraft.world.entity.animal.Wolf || r.shape instanceof net.minecraft.world.entity.animal.Bee || r.shape instanceof net.minecraft.world.entity.animal.PolarBear;
+        if (herd) { if (foe.getType() != r.type && !(r.shape instanceof net.minecraft.world.entity.raid.Raider && foe instanceof net.minecraft.world.entity.raid.Raider)) herd(ghost, r, foe); return; }
+        if (!undead && !(r.shape instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin)) return;
+        if (foe == ghost || !foe.isAlive() || foe instanceof Player p && (p.isCreative() || p.isSpectator()) || SpiritCombat.hidden(foe)
+                || (undead ? foe instanceof net.minecraft.world.entity.monster.ZombifiedPiglin : foe instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin)) return;
+        Class<? extends Mob> kin = undead ? net.minecraft.world.entity.monster.ZombifiedPiglin.class : net.minecraft.world.entity.monster.piglin.AbstractPiglin.class;
+        for (Mob ally : ghost.serverLevel().getEntitiesOfClass(kin, ghost.getBoundingBox().inflate(undead ? 32 : 20, 10, undead ? 32 : 20), m -> m.isAlive() && !m.isNoAi())) {
+            if (ally instanceof net.minecraft.world.entity.monster.ZombifiedPiglin angry) { angry.setPersistentAngerTarget(foe.getUUID()); angry.startPersistentAngerTimer(); }
+            ally.setTarget(foe);
+            if (ally.getBrain().checkMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET, net.minecraft.world.entity.ai.memory.MemoryStatus.REGISTERED))
+                ally.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET, foe);
+        }
+    }
+    private static void herd(ServerPlayer ghost, Ride r, LivingEntity foe) {
+        if (foe == ghost || !foe.isAlive() || foe instanceof Player p && (p.isCreative() || p.isSpectator()) || SpiritCombat.hidden(foe)) return;
+        for (Mob ally : ghost.serverLevel().getEntitiesOfClass(Mob.class, ghost.getBoundingBox().inflate(20, 8, 20),
+                m -> (m.getType() == r.type || r.shape instanceof net.minecraft.world.entity.raid.Raider && m instanceof net.minecraft.world.entity.raid.Raider) && m.isAlive() && !m.isNoAi() && !(m instanceof net.minecraft.world.entity.TamableAnimal pet && pet.isTame()))) {
+            if (ally instanceof net.minecraft.world.entity.NeutralMob angry) { angry.setPersistentAngerTarget(foe.getUUID()); angry.startPersistentAngerTimer(); }
+            ally.setTarget(foe);
+        }
+    }
     /** Tells everyone who sees the body to play its move's animation on their copy of the animal. */
-    private static void animate(ServerPlayer ghost) {
-        com.witherrequiem.net.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> ghost), new com.witherrequiem.net.Net.SpiritVisual(ghost.getId(), 4, 1));
+    private static void animate(ServerPlayer ghost) { animate(ghost, 4); }
+    private static void animate(ServerPlayer ghost, int kind) {
+        com.witherrequiem.net.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> ghost), new com.witherrequiem.net.Net.SpiritVisual(ghost.getId(), kind, 1));
     }
     /**
      * Like a vanilla enderman: it may only carry what endermen carry (dirt, sand, flowers, mushrooms and so on, never anything with
@@ -283,10 +359,13 @@ public final class Possession {
         ServerLevel level = ghost.serverLevel();
         float ratio = ghost.getMaxHealth() > 0 ? ghost.getHealth() / ghost.getMaxHealth() : 1;
         Vec3 pos = ghost.position();
+        if (died && r.shape instanceof net.minecraft.world.entity.animal.Fox) PossessedLife.drop(ghost, r.shape);
+        PossessedLife.rememberMouth(r.saved, r.shape);
         float yaw = ghost.getYRot();
         internal = true;
         try {
             PlayerShape.updateShapes(ghost, null);
+            PossessedLife.knockback(ghost, 0);
             if (restoreMode) ghost.setGameMode(r.returnMode);
             ghost.setHealth(ghost.getMaxHealth());
         } finally { internal = false; }
@@ -308,10 +387,12 @@ public final class Possession {
         mob.setUUID(UUID.randomUUID());
         mob.moveTo(pos.x, pos.y, pos.z, yaw, 0);
         mob.setHealth(Math.max(1, mob.getMaxHealth() * ratio));
-        mob.getPersistentData().putBoolean(CURSED, true);
-        addHunt(mob);
+        // Somebody's mount is only borrowed: it never turns on the players, keeps its saddle and survives losing the body.
+        boolean owned = mob instanceof AbstractHorse horse && horse.isTamed();
+        if (owned) { if (died) mob.setHealth(1); }
+        else { mob.getPersistentData().putBoolean(CURSED, true); addHunt(mob); }
         if (!level.addFreshEntity(mob)) return;
-        if (died) mob.kill();
+        if (died && !owned) mob.kill();
     }
 
     private static void explode(ServerPlayer ghost, Ride r) {
@@ -351,7 +432,15 @@ public final class Possession {
     }
     /** Everything that runs every tick while a body is ridden. */
     private static void ride(ServerPlayer ghost, Ride r, long now) {
+        if (PossessedLife.grab(ghost, r.shape)) { PossessedLife.rememberMouth(r.saved, r.shape); keepBody(ghost, r.type, r.saved); GhostPerks.sync(ghost); }
+        if (r.charge > 0) charge(ghost, r);
+        passives(ghost, r, now);
         keepGear(ghost, r.shape);
+        if (PossessedLife.alwaysFlies(r.shape) && !ghost.getAbilities().flying) PossessedLife.takeOff(ghost, r.shape);
+        if (now % 20 == 0) {
+            r.shape.moveTo(ghost.getX(), ghost.getY(), ghost.getZ(), ghost.getYRot(), ghost.getXRot());
+            PossessedLife.neighbours(ghost, r.shape, hunter -> { REVENGE.put(hunter.getUUID(), now + 100); hunter.setTarget(ghost); });
+        }
         if (r.fuse >= 0) {
             PerkFx.fuse(ghost.serverLevel(), ghost.position(), r.shape instanceof Creeper c && c.isPowered() ? 6 : 3, r.fuse);
             if (--r.fuse < 0) explode(ghost, r);
@@ -363,16 +452,45 @@ public final class Possession {
         if (now % 200 == 0) REVENGE.values().removeIf(until -> until <= now); // forget old grudges
         if (r.dance && now % 40 == 0) com.witherrequiem.net.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> ghost), new com.witherrequiem.net.Net.SpiritVisual(ghost.getId(), 3, 1));
     }
+    /** What the animal does without being asked: a dolphin lends its grace to swimmers, a snow golem leaves snow behind. */
+    private static void passives(ServerPlayer ghost, Ride r, long now) {
+        if (r.shape instanceof net.minecraft.world.entity.animal.Dolphin && ghost.isInWater() && now % 40 == 0)
+            for (ServerPlayer swimmer : ghost.serverLevel().getPlayers(p -> p != ghost && p.isSwimming() && !p.isSpectator() && p.distanceToSqr(ghost) < 100))
+                swimmer.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DOLPHINS_GRACE, 100));
+        if (r.shape instanceof net.minecraft.world.entity.animal.SnowGolem && ghost.onGround()
+                && ghost.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            var at = ghost.blockPosition();
+            var snow = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState();
+            if (ghost.level().getBlockState(at).isAir() && ghost.level().getBiome(at).value().getBaseTemperature() < .8F && snow.canSurvive(ghost.level(), at))
+                ghost.level().setBlockAndUpdate(at, snow);
+        }
+    }
+    /** A guardian's spikes prick whoever strikes it by hand. */
+    @SubscribeEvent public static void spikes(LivingHurtEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getSource().getDirectEntity() instanceof LivingEntity attacker) || attacker == p) return;
+        Ride r = ACTIVE.get(p.getUUID());
+        if (r != null && r.shape instanceof net.minecraft.world.entity.monster.Guardian) attacker.hurt(p.damageSources().thorns(p), 2);
+    }
+    /** While the charge lasts, the first creature run into is tossed like a hoglin tosses it. */
+    private static void charge(ServerPlayer ghost, Ride r) {
+        r.charge--;
+        Vec3 ahead = Vec3.directionFromRotation(0, ghost.getYRot()).scale(.8);
+        for (LivingEntity victim : ghost.level().getEntitiesOfClass(LivingEntity.class, ghost.getBoundingBox().move(ahead).inflate(.3),
+                v -> v != ghost && v.isAlive() && !(v instanceof Player) && !SpiritCombat.hidden(v))) {
+            strike(ghost, r, victim, true);
+            r.charge = 0;
+            return;
+        }
+    }
     /** Returns how many ticks until the second move can be used again. */
     private static int secondary(ServerPlayer ghost, Ride r) {
+        if (r.shape instanceof net.minecraft.world.entity.animal.Fox) { PossessedLife.drop(ghost, r.shape); PossessedLife.rememberMouth(r.saved, r.shape); keepBody(ghost, r.type, r.saved); return 10; }
+        if (r.shape instanceof net.minecraft.world.entity.animal.goat.Goat) { PossessedPowers.ram(ghost); animate(ghost); return 200; }
+        if (r.shape instanceof net.minecraft.world.entity.monster.Witch) return PossessedPowers.drink(ghost);
+        if (r.shape instanceof net.minecraft.world.entity.monster.Evoker) { boolean cast = PossessedPowers.vexes(ghost); if (cast) animate(ghost); return cast ? 600 : 10; }
+        if (r.shape instanceof net.minecraft.world.entity.animal.Parrot) { PossessedPowers.mimic(ghost); return 40; }
+        if (r.shape instanceof net.minecraft.world.entity.monster.Illusioner) { PossessedPowers.mirror(ghost); animate(ghost); return 600; }
         if (r.shape instanceof net.minecraft.world.entity.monster.EnderMan ender) return enderHands(ghost, ender) ? 8 : 6;
-        if (r.shape instanceof net.minecraft.world.entity.monster.Witch && ghost.getHealth() < ghost.getMaxHealth()) { // the witch drinks a healing potion
-            ghost.heal(8);
-            ghost.serverLevel().playSound(null, ghost.blockPosition(), SoundEvents.WITCH_DRINK, ghost.getSoundSource(), 1, 1);
-            ghost.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, ghost.getX(), ghost.getY() + ghost.getBbHeight() * .8, ghost.getZ(), 5, .3, .3, .3, 0);
-            return 400;
-        }
-        if (r.shape instanceof net.minecraft.world.entity.monster.Witch) GhostPerks.feedback(ghost, "healthy");
         return 10;
     }
     static boolean hands(ServerPlayer p) {
@@ -395,7 +513,16 @@ public final class Possession {
     @SubscribeEvent(priority = EventPriority.HIGH) public static void inherited(LivingHurtEvent e) {
         if (!(e.getSource().getDirectEntity() instanceof ServerPlayer p) || p == e.getEntity() || !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) return;
         Ride r = ACTIVE.get(p.getUUID());
-        if (r != null) e.setAmount(Math.max(e.getAmount(), strength(r.shape, e.getEntity())));
+        if (r == null) return;
+        e.setAmount(Math.max(e.getAmount(), strength(r.shape, e.getEntity())));
+        if (r.shape instanceof net.minecraft.world.entity.monster.WitherSkeleton)
+            e.getEntity().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER, 200), p);
+    }
+    /** A witch shrugs off most magic. */
+    @SubscribeEvent public static void witchSkin(LivingHurtEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !e.getSource().is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO)) return;
+        Ride r = ACTIVE.get(p.getUUID());
+        if (r != null && r.shape instanceof net.minecraft.world.entity.monster.Witch) e.setAmount(e.getAmount() * .15F);
     }
     /** The animal's attack damage with what it holds (a sword, an axe, sharpness included); 0 for one that never attacks. */
     private static float strength(Mob shape, LivingEntity victim) {
@@ -417,6 +544,7 @@ public final class Possession {
         long now = p.server.overworld().getGameTime();
         if (now < r.nextHit) { e.setCanceled(true); return; }
         r.nextHit = now + 12;
+        animate(p, 5);
         // A hoglin hits like a hoglin (damage and the toss of vanilla), and an enderman with a block in its hands still punches like an enderman.
         boolean hoglin = r.shape instanceof net.minecraft.world.entity.monster.hoglin.Hoglin || r.shape instanceof net.minecraft.world.entity.monster.Zoglin;
         boolean carrying = r.shape instanceof net.minecraft.world.entity.monster.EnderMan em && em.getCarriedBlock() != null;
@@ -488,6 +616,7 @@ public final class Possession {
         internal = true;
         try {
             PlayerShape.updateShapes(p, null);
+            PossessedLife.knockback(p, 0);
             if (back == GameType.SPECTATOR) p.setGameMode(GameType.SPECTATOR);
             p.setHealth(p.getMaxHealth());
         } finally { internal = false; }

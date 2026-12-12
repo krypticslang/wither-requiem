@@ -27,6 +27,8 @@ public final class SpiritContent {
     public static final RegistryObject<MobEffect> NEURAL = EFFECTS.register("neuralized", () -> new Effect(MobEffectCategory.HARMFUL, 0x70E453));
     public static final RegistryObject<EntityType<SpectralDecoy>> DECOY = ENTITIES.register("spectral_decoy", () ->
             EntityType.Builder.<SpectralDecoy>of(SpectralDecoy::new, MobCategory.MISC).sized(.6F, 1.8F).clientTrackingRange(10).noSave().build("witherrequiem:spectral_decoy"));
+    public static final RegistryObject<EntityType<com.witherrequiem.entity.Mango>> MANGO = ENTITIES.register("mango", () ->
+            EntityType.Builder.<com.witherrequiem.entity.Mango>of(com.witherrequiem.entity.Mango::new, MobCategory.MISC).sized(.5F, .9F).clientTrackingRange(10).updateInterval(1).fireImmune().build("witherrequiem:mango"));
     public static final RegistryObject<EntityType<ToxinProjectile>> TOXIN = ENTITIES.register("toxin", () ->
             EntityType.Builder.<ToxinProjectile>of(ToxinProjectile::new, MobCategory.MISC).sized(.25F, .25F).clientTrackingRange(8).updateInterval(1).noSave().build("witherrequiem:toxin"));
 
@@ -34,6 +36,7 @@ public final class SpiritContent {
         EFFECTS.register(bus);
         ENTITIES.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DECOY.get(), SpectralDecoy.attributes().build()));
+        bus.addListener((EntityAttributeCreationEvent e) -> e.put(MANGO.get(), net.minecraft.world.entity.animal.Parrot.createAttributes().build()));
     }
     private SpiritContent() {}
 }

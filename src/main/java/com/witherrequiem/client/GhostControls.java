@@ -50,8 +50,13 @@ public final class GhostControls {
         input(InputConstants.Type.MOUSE.getOrCreate(e.getButton()), e.getAction());
     }
     private static void input(InputConstants.Key input, int action) {
-        if (action == InputConstants.RELEASE || !SPECTATOR.isActive()) return;
         var mc = Minecraft.getInstance();
+        if (action == InputConstants.RELEASE && mc.options.keyUse.isActiveAndMatches(input)) AimGuide.release(); // letting go does the aimed move
+        if (action == InputConstants.RELEASE || !SPECTATOR.isActive()) return;
+        if (action == InputConstants.PRESS && mc.options.keyAttack.isActiveAndMatches(input) && AimGuide.cancel()) {
+            while (mc.options.keyAttack.consumeClick()) {} // a hit while aiming only calls it off
+            return;
+        }
         for (int i = 0; i < GhostHud.KEYS.length; i++) {
             KeyMapping mapping = GhostHud.KEYS[i];
             if (!mapping.isActiveAndMatches(input)) continue;
@@ -74,6 +79,7 @@ public final class GhostControls {
         if (!mc.options.keyUse.isActiveAndMatches(input)) return;
         while (mc.options.keyUse.consumeClick()) {}
         if (action != InputConstants.PRESS) return;
+        if (GhostHud.piloting() && AimGuide.press(mc.player.isShiftKeyDown() && GhostHud.hasSecondMove())) return;
         if (GhostHud.piloting()) Net.CHANNEL.sendToServer(new Net.PilotInput(mc.player.isShiftKeyDown() && GhostHud.hasSecondMove() ? 64 : 128, mc.player.getYRot(), mc.player.getXRot()));
         else SurvivorTarget.cycle();
     }

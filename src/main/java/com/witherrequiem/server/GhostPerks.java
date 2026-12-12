@@ -149,7 +149,7 @@ public final class GhostPerks {
     }
     static void finishProtection(ServerPlayer player) {
         var tag = player.getPersistentData();
-        if (!player.isAlive() || player.isSpectator()) {
+        if (!player.isAlive() || player.isSpectator() || Possession.active(player)) {
             tag.remove(AFTER_FORTIFIED);
             tag.remove(ACTIVE_DECOY);
             return;

@@ -80,8 +80,8 @@ public final class ClientEvents {
             var id = e.getOverlay().id();
             if (!SpectatorUi.spectating()) {
                 // Inside an animal there is no inventory: hide the hotbar and everything that belongs to it.
-                if (GhostHud.piloting() && (id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
-                        || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ITEM_NAME.id())
+                if (GhostHud.piloting() && (!GhostHud.witch() && (id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
+                        || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ITEM_NAME.id()))
                         || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.FOOD_LEVEL.id())
                         || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.EXPERIENCE_BAR.id())
                         || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.RECORD_OVERLAY.id())))

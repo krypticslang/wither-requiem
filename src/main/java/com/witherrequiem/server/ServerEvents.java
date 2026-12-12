@@ -54,11 +54,14 @@ public final class ServerEvents {
             RoundStats.damage(p.getUUID(), e.getAmount());
     }
 
+    /** A ghost inside an animal walks around in adventure mode, but it is still dead. */
+    static boolean living(ServerPlayer p) { return !DEAD.contains(p.getUUID()) && !p.isSpectator() && !Possession.active(p); }
+
     private static void checkLastMan(ServerPlayer victim) {
         var server = victim.getServer();
         if (server == null) return;
         List<ServerPlayer> alive = server.getPlayerList().getPlayers().stream()
-                .filter(p -> !DEAD.contains(p.getUUID()) && !p.isSpectator()).toList();
+                .filter(ServerEvents::living).toList();
         if (alive.size() > 1) { lastManFired = false; wipeFired = false; return; }
         if (alive.size() == 1 && server.getPlayerCount() >= 2 && !lastManFired) {
             lastManFired = true;

@@ -28,6 +28,14 @@ public final class ShapeActions {
 
     static void play(int player) { AGES.put(player, 0); }
     static void reset() { AGES.clear(); }
+    /** A melee blow only moves the bodies that have a swing of their own. */
+    static void swing(int player) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || !(level.getEntity(player) instanceof Player p)) return;
+        LivingEntity shape = PlayerShape.getCurrentShape(p);
+        if (shape instanceof net.minecraft.world.entity.animal.IronGolem || shape instanceof Ravager || shape instanceof net.minecraft.world.entity.monster.warden.Warden) shape.handleEntityEvent((byte) 4);
+        else if (shape instanceof Hoglin || shape instanceof Zoglin || shape instanceof net.minecraft.world.entity.animal.PolarBear) play(player);
+    }
 
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || AGES.isEmpty()) return;
@@ -42,6 +50,32 @@ public final class ShapeActions {
     }
     /** Applies one tick of the animation; false once it is over (the last call puts the animal back at rest). */
     private static boolean step(LivingEntity shape, int age) {
+        if (shape instanceof net.minecraft.world.entity.animal.IronGolem golem) { // holds out the poppy
+            if (age == 0) golem.handleEntityEvent((byte) 11);
+            if (age == 80) golem.handleEntityEvent((byte) 34);
+            return age < 80;
+        }
+        if (shape instanceof net.minecraft.world.entity.animal.Panda panda) {
+            panda.roll(age < 30);
+            return age < 30;
+        }
+        if (shape instanceof net.minecraft.world.entity.animal.axolotl.Axolotl axolotl) {
+            axolotl.setPlayingDead(age < 200);
+            return age < 200;
+        }
+        if (shape instanceof Ravager ravager) { // the roar
+            if (age == 0) ravager.handleEntityEvent((byte) 4);
+            return false;
+        }
+        if (shape instanceof net.minecraft.world.entity.animal.PolarBear bear) { // rears up to swipe
+            bear.setStanding(age < 12);
+            return age < 12;
+        }
+        if (shape instanceof net.minecraft.world.entity.animal.goat.Goat goat) { // head low for the charge
+            if (age == 0) goat.handleEntityEvent((byte) 58);
+            if (age == 14) goat.handleEntityEvent((byte) 59);
+            return age < 14;
+        }
         if (shape instanceof Sheep sheep) { // head down, munch, head up
             ((SheepAccessor) sheep).setEatAnimationTick(Math.max(0, 40 - age));
             return age < 40;

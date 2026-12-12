@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 
 /** Server-authoritative spectator actions and cinematic updates. */
 public final class Net {
-    private static final String VERSION = "7";
+    private static final String VERSION = "9";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WitherRequiem.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
