@@ -50,12 +50,26 @@ public final class PerkFx {
         }
         burst(level, spark, at.add(0, target.getBbHeight() * .5, 0), 12, .25, .5, .25, .06);
     }
-    /** The decoy: a faint blink and a blue puff. */
+    /** The shadow clone appears: a blink and a burst of dark smoke. */
     public static void decoy(Entity target) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        Vec3 at = target.position().add(0, target.getBbHeight() * .5, 0);
-        sound(level, at, SoundEvents.ENDERMAN_TELEPORT, .25F, 1.7F);
-        burst(level, ModParticles.DECOY_PUFF.get(), at, 10, .3, .55, .3, .02);
+        sound(level, target.position(), SoundEvents.ENDERMAN_TELEPORT, .3F, 1.5F);
+        sound(level, target.position(), SoundEvents.FIRE_EXTINGUISH, .3F, .7F);
+        smoke(level, target);
+    }
+    /** A ninja smoke bomb: a ring rolling along the floor, a thick column around the body and a few souls escaping. */
+    private static void smoke(ServerLevel level, Entity body) {
+        Vec3 feet = body.position(), mid = feet.add(0, body.getBbHeight() * .5, 0);
+        for (int i = 0; i < 28; i++) { // count 0 makes the offsets a velocity
+            double a = 2 * Math.PI * i / 28, x = Math.cos(a), z = Math.sin(a);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, feet.x + x * .25, feet.y + .1, feet.z + z * .25, 0, x, .06, z, .16);
+            if (i % 2 == 0) level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, feet.x + x * .4, feet.y + .1, feet.z + z * .4, 0, x, .12, z, .06);
+        }
+        burst(level, ParticleTypes.LARGE_SMOKE, mid, 45, .3, .55, .3, .03);
+        burst(level, ParticleTypes.SQUID_INK, mid, 18, .2, .5, .2, .06);
+        burst(level, ModParticles.DECOY_PUFF.get(), mid, 18, .4, .65, .4, .04);
+        burst(level, PURPLE, mid, 14, .4, .7, .4, .02);
+        burst(level, ParticleTypes.SOUL, mid, 5, .3, .5, .3, .04);
     }
     /** A ghost slips into an animal (in = true) or out of it. Purple wisps only. */
     public static void possession(Entity body, boolean in) {
@@ -66,13 +80,11 @@ public final class PerkFx {
         burst(level, ModParticles.SPIRIT_WISP.get(), at, 18, w, h, w, .03);
         burst(level, PURPLE, at, 8, w, h, w, .02);
     }
-    /** The decoy fades into a little cloud of smoke. */
+    /** The decoy vanishes in the same smoke. */
     public static void decoyGone(Entity decoy) {
         if (!(decoy.level() instanceof ServerLevel level)) return;
-        Vec3 at = decoy.position().add(0, decoy.getBbHeight() * .5, 0);
-        burst(level, ModParticles.DECOY_PUFF.get(), at, 16, .35, .6, .35, .03);
-        burst(level, ParticleTypes.CLOUD, at, 6, .25, .45, .25, .02);
-        sound(level, at, SoundEvents.FIRE_EXTINGUISH, .35F, 1.5F);
+        smoke(level, decoy);
+        sound(level, decoy.position(), SoundEvents.FIRE_EXTINGUISH, .4F, 1.3F);
     }
     /** The toxin leaves the ghost's hands. */
     public static void toxinLaunch(Entity ghost) {

@@ -210,3 +210,57 @@ O2 = {'O': ORANGE['O'], 'H': ORANGE['H'], 'L': ORANGE['L'], 'D': ORANGE['D']}
 OB = {'O': hx('C98A4A'), 'H': hx('FFFFFF'), 'L': hx('FFF3BD'), 'D': hx('FFD58A')}
 save('gui/toxin_icons.png', sheet_for(HEART, G, GB, 'bubble'))
 save('gui/fortified_icons.png', sheet_for(HEART2, O2, OB, 'shine'))
+
+# ---- angular aim marks (replace the reticle, skull and pointer above): bright rim, deeper see-through fill ----------------
+RIM, FILL, GLINT = GREEN['L'], GREEN['D'][:3] + (215,), GREEN['H']
+def inside(x, y, poly):
+    hit = False
+    for i, (x1, y1) in enumerate(poly):
+        x2, y2 = poly[(i + 1) % len(poly)]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: hit = not hit
+    return hit
+def shape(w, h, polys, holes=(), rim=1):
+    solid = [[any(inside(x + .5, y + .5, p) for p in polys) and not any(inside(x + .5, y + .5, q) for q in holes) for x in range(w)] for y in range(h)]
+    def on(x, y): return 0 <= x < w and 0 <= y < h and solid[y][x]
+    f = canvas(w, h)
+    for y in range(h):
+        for x in range(w):
+            if on(x, y): f[y][x] = FILL if all(on(x + i, y + j) for i in range(-rim, rim + 1) for j in range(-rim, rim + 1) if abs(i) + abs(j) <= rim) else RIM
+    return f
+def darts(push):   # four swept arrow heads, each with its tip toward the middle
+    one = [(24, 18 - push), (9, 3 - push), (24, 9 - push), (39, 3 - push)]
+    turn = lambda p, k: p if k == 0 else turn((48 - p[1], p[0]), k - 1)
+    return shape(48, 48, [[turn(p, k) for p in one] for k in range(4)], rim=2)
+save('effect/toxin_reticle.png', stack([darts(0), darts(2)]))
+SKULL_OUT = [(7, 0), (25, 0), (32, 9), (30, 20), (24, 22), (24, 31), (8, 31), (8, 22), (2, 20), (0, 9)]
+SKULL_HOLES = [[(5, 8), (7, 6), (14, 12), (12, 14)], [(27, 8), (25, 6), (18, 12), (20, 14)],
+               [(12, 22), (14, 22), (14, 28), (12, 28)], [(18, 22), (20, 22), (20, 28), (18, 28)]]
+save('effect/toxin_skull.png', shape(32, 32, [SKULL_OUT], SKULL_HOLES, rim=2))
+def chevron(glint):
+    f = shape(24, 12, [[(0, 0), (12, 5), (24, 0), (12, 12)]], rim=1)
+    for y in range(12):
+        for x in range(24):
+            if f[y][x] == FILL and abs(x - (3 + glint * 6)) < 2: f[y][x] = GLINT
+    return f
+save('effect/toxin_pointer.png', stack([chevron(i) for i in range(4)]))
+
+# ---- fine-grained skull and pointer (replace the two above): many small pixels, so they read sharp ------------------------
+def scaled(poly, k): return [(x * k, y * k) for x, y in poly]
+def edged(f, colour):   # a thin dark line around the shape keeps it crisp over bright ground
+    h, w = len(f), len(f[0])
+    def on(x, y): return 0 <= x < w and 0 <= y < h and f[y][x] != CLEAR
+    return [[f[y][x] if f[y][x] != CLEAR else (colour if any(on(x + i, y + j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))) else CLEAR) for x in range(w)] for y in range(h)]
+def pad(f, n=1): return [[CLEAR] * (len(f[0]) + 2 * n) for _ in range(n)] + [[CLEAR] * n + row + [CLEAR] * n for row in f] + [[CLEAR] * (len(f[0]) + 2 * n) for _ in range(n)]
+save('effect/toxin_skull.png', edged(pad(shape(62, 62, [scaled(SKULL_OUT, 62 / 32)], [scaled(q, 62 / 32) for q in SKULL_HOLES], rim=2)), GREEN['O']))
+def fine_chevron(glint):
+    f = shape(46, 22, [[(0, 0), (23, 9), (46, 0), (23, 22)]], rim=2)
+    for y in range(22):
+        for x in range(46):
+            if f[y][x] == FILL and abs(x - (6 + glint * 11)) < 2: f[y][x] = GLINT
+    return edged(pad(f), GREEN['O'])
+save('effect/toxin_pointer.png', stack([fine_chevron(i) for i in range(4)]))
+
+# ---- selection marks: white and grey, tinted in code with the colour of the armed ability -----------------------------------
+RIM, FILL, GLINT = hx('FFFFFF'), hx('A8A8A8', 225), hx('FFFFFF')
+save('effect/mark_floor.png', darts(0))
+save('effect/mark_chevron.png', chevron(-3))

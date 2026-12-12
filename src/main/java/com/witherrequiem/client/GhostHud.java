@@ -59,9 +59,18 @@ public final class GhostHud {
     private static final double RANGE = 24;
     /** The outline colour a creature gets while a possession is being chosen, or 0. */
     public static int highlight(int entityId) {
+        if (armedCycles()) { var who = SurvivorTarget.current(); return who != null && who.entityId() == entityId ? COLORS[armed] : 0; }
         if (armed != GhostPerk.POSSESSION.ordinal()) return 0;
         return entityId == pickId ? 0xFFFFFF : candidates.contains(entityId) ? COLORS[1] : 0;
     }
+    /** The creature the armed ability would act on, or -1. */
+    static int chosen() {
+        if (armed == GhostPerk.POSSESSION.ordinal()) return pickId;
+        var who = armedCycles() ? SurvivorTarget.current() : null;
+        return who == null ? -1 : who.entityId();
+    }
+    static GhostPerk armedPerk() { return armed < 0 ? null : GhostPerk.values()[armed]; }
+    static int color(GhostPerk perk) { return COLORS[perk.ordinal()]; }
     private static void scan(Entity camera) {
         candidates.clear(); pickId = -1;
         Vec3 eye = camera.getEyePosition(), look = camera.getViewVector(1);
@@ -125,12 +134,12 @@ public final class GhostHud {
             if (perk == GhostPerk.NEURALIZED) {
                 Net.CHANNEL.sendToServer(new Net.PerkCast(perk, -1, yaw, pitch));
             } else if (perk == GhostPerk.POSSESSION) {
-                if (pickId >= 0) Net.CHANNEL.sendToServer(new Net.PerkCast(perk, pickId));
+                if (pickId >= 0) { SelectionMark.confirm(pickId, perk); Net.CHANNEL.sendToServer(new Net.PerkCast(perk, pickId)); }
                 else feedback(Component.translatable("witherrequiem.perks.select_mob"));
             } else {
                 var survivor = SurvivorTarget.current();
                 if (survivor == null) feedback(Component.translatable("witherrequiem.target.none"));
-                else Net.CHANNEL.sendToServer(new Net.PerkCast(perk, survivor.entityId()));
+                else { SelectionMark.confirm(survivor.entityId(), perk); Net.CHANNEL.sendToServer(new Net.PerkCast(perk, survivor.entityId())); }
             }
         }
         if (armed != GhostPerk.POSSESSION.ordinal()) { pickId = -1; candidates.clear(); }
@@ -155,8 +164,7 @@ public final class GhostHud {
     static void render(GuiGraphics g, int w, int h) {
         if (Minecraft.getInstance().screen != null) armed = -1;
         if (!eligible || Minecraft.getInstance().options.hideGui || Minecraft.getInstance().screen != null) return;
-        if (!piloting()) SurvivorTarget.render(g,w);
-        else aura(g, w, h, COLORS[GhostPerk.POSSESSION.ordinal()], 1F);
+        if (piloting()) aura(g, w, h, COLORS[GhostPerk.POSSESSION.ordinal()], 1F);
         var font = Minecraft.getInstance().font;
         float scale = Math.min(1.25F, Math.min(h / 235F, w / 345F));
         var pose = g.pose();

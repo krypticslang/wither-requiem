@@ -21,8 +21,9 @@ final class ParrotDance {
     static void reset() { DANCERS.clear(); }
     private static void apply(int entity, boolean on) {
         var level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(entity) instanceof Player p && PlayerShape.getCurrentShape(p) instanceof Parrot parrot)
-            parrot.setRecordPlayingNearby(p.blockPosition(), on);
+        // The morph engine copies "a song is playing nearby" from the player to its animal every tick, so the flag goes on the player.
+        if (level != null && level.getEntity(entity) instanceof Player p && PlayerShape.getCurrentShape(p) instanceof Parrot)
+            p.setRecordPlayingNearby(p.blockPosition(), on);
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || DANCERS.isEmpty()) return;

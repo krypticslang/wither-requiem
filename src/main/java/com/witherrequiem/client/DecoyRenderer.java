@@ -30,8 +30,11 @@ public final class DecoyRenderer extends HumanoidMobRenderer<SpectralDecoy,Playe
         // Same skin and same equipment as the survivor, but pale, see-through and glowing, so nobody mistakes it for a person.
         float age=e.tickCount+pt, in=Math.min(1,age/8F), out=Math.min(1,(SpectralDecoy.DURATION-age)/12F); // it fades in when it appears and out as it ends
         float raw=Math.max(0,Math.min(in,out)); final float fade=raw*raw*(3-2*raw);
+        model.crouching=e.isCrouching();
         super.render(e,yaw,pt,pose,type->new Tint(buffers.getBuffer(type),.70F,.88F,1F,.78F*fade),net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
     }
+    /** Players are drawn a bit smaller than their model; without this the copy stands a head taller than its owner. */
+    @Override protected void scale(SpectralDecoy e,com.mojang.blaze3d.vertex.PoseStack pose,float pt) { pose.scale(.9375F,.9375F,.9375F); }
     @Override protected net.minecraft.client.renderer.RenderType getRenderType(SpectralDecoy e,boolean visible,boolean translucent,boolean glowing) {
         return net.minecraft.client.renderer.RenderType.entityTranslucent(getTextureLocation(e));
     }
@@ -47,6 +50,7 @@ public final class DecoyRenderer extends HumanoidMobRenderer<SpectralDecoy,Playe
         public void defaultColor(int cr,int cg,int cb,int ca) { out.defaultColor(cr,cg,cb,ca); }
         public void unsetDefaultColor() { out.unsetDefaultColor(); }
     }
+    @Override protected boolean shouldShowName(SpectralDecoy e) { return false; }
     @Override public ResourceLocation getTextureLocation(SpectralDecoy entity) {
         var c=Minecraft.getInstance().getConnection();
         var p=c==null?null:c.getPlayerInfo(entity.ownerId());

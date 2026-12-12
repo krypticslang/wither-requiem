@@ -64,6 +64,7 @@ public final class SpectatorUi {
     private static void select(int idx) {
         Net.CHANNEL.sendToServer(new Net.SpectateMsg(targets.get(idx).entityId()));
         dissolveStart = System.nanoTime();
+        SurvivorTarget.choose(targets.get(idx).entityId());
     }
 
     /** Called every client tick while spectating. */
@@ -109,15 +110,15 @@ public final class SpectatorUi {
         if (GhostHud.piloting() && mc.getCameraEntity() != null) name = mc.getCameraEntity().getDisplayName().getString();
         float room = w * .4f;
         Fx.outlined(g, f, name.toUpperCase(), cx, by + 10 * unit, 1.3f * unit, 0xFFFFFF, in, room);
-        if (idx >= 0) {
+        if (idx >= 0) { // position and what matters about the storm share the small line on top
             var tg = targets.get(idx);
-            if (tg.kind() == 1)
-                Fx.outlined(g,f,I18n.get("witherrequiem.spectator.storm_health",tg.hp()),cx,by+19*unit,.85f*unit,0xD9C7EE,in,w*.6f);
-            else if (tg.stormDist() >= 0)
-                Fx.outlined(g,f,I18n.get("witherrequiem.target.storm_distance",tg.stormDist()),cx,by+19*unit,.85f*unit,
-                        tg.stormDist()<48 ? 0xFF7AB8 : 0xD9C7EE,in,w*.6f);
-            Fx.outlined(g, f, (idx + 1) + " / " + targets.size(), cx, by - 8 * unit, .6f * unit, 0x9A86B5, in, w * .2f);
+            String top = (idx + 1) + " / " + targets.size();
+            boolean near = tg.kind() != 1 && tg.stormDist() >= 0 && tg.stormDist() < 48;
+            if (tg.kind() == 1) top += "  ·  " + I18n.get("witherrequiem.spectator.storm_health", tg.hp());
+            else if (tg.stormDist() >= 0) top += "  ·  " + I18n.get("witherrequiem.target.storm_distance", tg.stormDist());
+            Fx.outlined(g, f, top, cx, by - 8 * unit, .6f * unit, near ? 0xFF7AB8 : 0x9A86B5, in, w * .6f);
         }
+        if (!GhostHud.piloting()) SurvivorTarget.line(g, cx, by + 21 * unit, unit, in, idx >= 0 ? targets.get(idx).entityId() : -1);
         float side = Math.min(w * .22f, 70 * unit + room * .25f);
         Fx.outlined(g, f, "[" + keyLabel(PREV) + "]  <", cx - side - 20 * unit, by + 10 * unit, .9f * unit, 0xD9A8FF, in, w * .2f);
         Fx.outlined(g, f, ">  [" + keyLabel(NEXT) + "]", cx + side + 20 * unit, by + 10 * unit, .9f * unit, 0xD9A8FF, in, w * .2f);
@@ -130,6 +131,12 @@ public final class SpectatorUi {
             if (targets.get(i).kind() == 1) Fx.skull(g, xx, y, hs, a);
             else Fx.head(g, targets.get(i).id(), targets.get(i).name(), xx, y, hs, a);
             if (i == idx) g.fill(xx, y + hs + 3, xx + hs, y + hs + 4, Fx.argb(0xE04BFF, in));
+            var chosen = SurvivorTarget.current();
+            if (chosen != null && chosen.entityId() == targets.get(i).entityId() && !GhostHud.piloting()) {
+                boolean armed = GhostHud.armedCycles();
+                float pulse = armed ? .65f + .35f * (float) Math.sin(System.nanoTime() / 1.6e8) : .8f;
+                g.renderOutline(xx - 2, y - 2, hs + 4, hs + 4, Fx.argb(armed ? GhostHud.color(GhostHud.armedPerk()) : 0xD9A8FF, pulse * in));
+            }
         }
     }
 

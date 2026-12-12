@@ -26,10 +26,9 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid="witherrequiem",value=Dist.CLIENT)
 public final class SpiritVisuals {
     private static ResourceLocation tex(String n) { return new ResourceLocation("witherrequiem","textures/effect/"+n+".png"); }
-    private static final RenderType SHIELD = RenderType.eyes(tex("shield"));
-    private static final RenderType RING = RenderType.eyes(tex("toxin_ring"));
-    private static final RenderType ZONE = RenderType.eyes(tex("toxin_zone"));
-    private static final RenderType ARROW = RenderType.eyes(tex("toxin_arrow"));
+    private static final RenderType RING = RenderType.entityTranslucentEmissive(tex("toxin_ring"));
+    private static final RenderType ZONE = RenderType.entityTranslucentEmissive(tex("toxin_zone"));
+    private static final RenderType ARROW = RenderType.entityTranslucentEmissive(tex("toxin_arrow"));
     private static final int[] GLOW = {0xFFAE50, 0x93EB65, 0xA8BDF5}; // shield, toxin, hidden: the colour of each ability
     private static final int ZONE_TICKS = 100;
 
@@ -101,7 +100,7 @@ public final class SpiritVisuals {
                     if (now%4==0) world.addParticle(ModParticles.TOXIN_SPORE.get(),e.getX()+(rnd.nextDouble()-.5)*2*w,e.getY()+rnd.nextDouble()*h,e.getZ()+(rnd.nextDouble()-.5)*2*w,0,.01,0);
                     if (now%9==0) world.addParticle(ModParticles.TOXIN_DRIP.get(),e.getX()+(rnd.nextDouble()-.5)*2*w,e.getY()+h*(.7+.3*rnd.nextDouble()),e.getZ()+(rnd.nextDouble()-.5)*2*w,0,-.02,0);
                 } else if (now%4==0)
-                    world.addParticle(ModParticles.SHIELD_SPARK.get(),e.getX()+(rnd.nextDouble()-.5)*2*w,e.getY()+rnd.nextDouble()*h,e.getZ()+(rnd.nextDouble()-.5)*2*w,0,.03,0);
+                    ShieldFx.sparks(world,e,(float)(now-timer.start()));
             }
             if (ended) { it.remove(); if (key.kind()==1) GROUND.remove(key.entity()); }
         }
@@ -133,30 +132,11 @@ public final class SpiritVisuals {
             pose.pushPose();
             pose.translate(Mth.lerp(pt,entity.xOld,entity.getX())-camera.x,Mth.lerp(pt,entity.yOld,entity.getY())-camera.y,
                     Mth.lerp(pt,entity.zOld,entity.getZ())-camera.z);
-            if (key.kind()==0) shields(pose,buffers,entity,t,a);
-            else toxin(pose,buffers,entity,t,pt,a);
+            if (key.kind()==0) ShieldFx.render(pose,buffers,entity,(float)(now-timer.start()),(float)(timer.end()-now),entity==mc.getCameraEntity()&&mc.options.getCameraType().isFirstPerson());
+            else { toxin(pose,buffers,entity,t,pt,a); ShieldFx.swirl(pose.last(),buffers.getBuffer(ShieldFx.PAINT),entity,t,a); }
             pose.popPose();
         }
-        buffers.endBatch(SHIELD);buffers.endBatch(RING);buffers.endBatch(ARROW);buffers.endBatch(ZONE);
-    }
-
-    /** Three shields orbit the survivor. They pop in, shimmer while they turn and shrink away when they end. */
-    private static void shields(PoseStack pose,MultiBufferSource.BufferSource buffers,Entity e,float t,float a) {
-        double r=e.getBbWidth()*.6+.35;
-        var cam=Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
-        int frame=(int)(t/4)%3;
-        for (int i=0;i<3;i++) {
-            double ang=t*.135+i*Math.PI*2/3;
-            pose.pushPose();
-            pose.translate(r*Math.cos(ang),e.getBbHeight()*.60+.09*Math.sin(ang*2),r*Math.sin(ang));
-            pose.mulPose(cam);
-            float s=.33F*(.55F+.45F*a);
-            var v=buffers.getBuffer(SHIELD); var p=pose.last();
-            int al=(int)(255*a);
-            billboard(v,p,-s,-s,0,(frame+1)/3F,al); billboard(v,p,s,-s,1,(frame+1)/3F,al);
-            billboard(v,p,s,s,1,frame/3F,al); billboard(v,p,-s,s,0,frame/3F,al);
-            pose.popPose();
-        }
+        buffers.endBatch(ShieldFx.SOLID);buffers.endBatch(ShieldFx.GLOW);buffers.endBatch(ShieldFx.PAINT);buffers.endBatch(RING);buffers.endBatch(ARROW);buffers.endBatch(ZONE);
     }
 
     /** The toxin, in pixel art: a ring on the floor, arrows that keep falling. */
@@ -164,7 +144,9 @@ public final class SpiritVisuals {
         var m=pose.last();
         // The ring stays where the creature last stood: jumping or falling does not move it.
         double[] ground=GROUND.computeIfAbsent(e.getId(),k->new double[]{e.getY()});
-        if (e.onGround()) ground[0]+=(e.getY()-ground[0])*.4;
+        // Flyers never touch the floor: for them the ring travels with the body.
+        boolean flies=e.isNoGravity()||e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon||e instanceof net.minecraft.world.entity.FlyingMob;
+        if (flies) ground[0]=Mth.lerp(pt,e.yOld,e.getY()); else if (e.onGround()) ground[0]+=(e.getY()-ground[0])*.4;
         float floor=(float)(ground[0]-Mth.lerp(pt,e.yOld,e.getY())+.03);
         int texel=Math.max(1,(int)Math.round(e.getBbWidth()*.5+.6)); // each texel is texel/16 of a block, so the pixels stay square
         float pulse=.8F+.2F*(float)Math.sin(t*.12), grow=.55F+.45F*a;
@@ -173,9 +155,10 @@ public final class SpiritVisuals {
         float phase=(t%40)/40, step=(float)Math.floor(phase*7)/7; // a ripple leaves the ring in steps, like frames
         flat(buffers.getBuffer(RING),m,texel*(1+.75F*step)*grow,floor+.004F,(int)(95*(1-phase)*a),frame/3F,(frame+1)/3F);
         var cam=Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
-        for (int k=0;k<5;k++) {
-            float tt=t+k*6F; int cycle=(int)Math.floor(tt/30); float ph=(tt-cycle*30)/30;
-            float angle=rnd(e.getId(),k,cycle)*6.2832F, radius=e.getBbWidth()*.5F+.12F+rnd(e.getId(),k+17,cycle)*.35F;
+        float big=ShieldFx.size(e); int arrows=5+(int)((big-1)*4);
+        for (int k=0;k<arrows;k++) {
+            float tt=t+k*(30F/arrows); int cycle=(int)Math.floor(tt/30); float ph=(tt-cycle*30)/30;
+            float angle=rnd(e.getId(),k,cycle)*6.2832F, radius=e.getBbWidth()*.5F+(.12F+rnd(e.getId(),k+17,cycle)*.35F)*big;
             float top=e.getBbHeight()*(.95F+.2F*rnd(e.getId(),k+31,cycle));
             float y=Math.round((top*(1-ph)+.05F)*16)/16F; // falls in whole pixels
             int alpha=(int)(255*a*Math.min(1,ph/.15F)*Math.min(1,(1-ph)/.3F));
@@ -184,8 +167,8 @@ public final class SpiritVisuals {
             pose.translate(radius*Mth.cos(angle),y,radius*Mth.sin(angle));
             pose.mulPose(cam);
             var q=pose.last(); var v=buffers.getBuffer(ARROW);
-            billboard(v,q,-.125F,-.14F,0,(f+1)/3F,alpha);billboard(v,q,.125F,-.14F,1,(f+1)/3F,alpha);
-            billboard(v,q,.125F,.14F,1,f/3F,alpha);billboard(v,q,-.125F,.14F,0,f/3F,alpha);
+            billboard(v,q,-.125F*big,-.14F*big,0,(f+1)/3F,alpha);billboard(v,q,.125F*big,-.14F*big,1,(f+1)/3F,alpha);
+            billboard(v,q,.125F*big,.14F*big,1,f/3F,alpha);billboard(v,q,-.125F*big,.14F*big,0,f/3F,alpha);
             pose.popPose();
         }
     }

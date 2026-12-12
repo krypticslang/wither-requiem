@@ -1,10 +1,8 @@
 package com.witherrequiem.client;
 
 import com.witherrequiem.net.Net;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import java.util.*;
@@ -36,6 +34,9 @@ final class SurvivorTarget {
             if (selected.equals(t.id()) && t.dimension().equals(level.dimension().location())) return t;
         return null;
     }
+    static void choose(int entityId) {
+        for (var t : roster) if (t.entityId() == entityId) selected = t.id();
+    }
     static void cycle() {
         if (roster.isEmpty()) return;
         int index = roster.indexOf(current());
@@ -49,41 +50,54 @@ final class SurvivorTarget {
         return player != null && player.isAlive() && !player.isSpectator() ? player : null;
     }
 
-    static void render(GuiGraphics g, int screenWidth) {
+    /**
+     * One centred line inside the spectator bar: hearts of the survivor the abilities act on. Their head and name only show
+     * when that is somebody other than the one being watched, and the ability's icon while one is armed.
+     */
+    static void line(GuiGraphics g, float cx, float cy, float unit, float alpha, int watchedId) {
         var mc = Minecraft.getInstance();
         var t = current();
+        if (t == null || alpha < .05F || GhostHud.piloting()) return;
         var player = tracked();
-        boolean sick = t != null && SpiritVisuals.toxic(t.entityId()), golden = t != null && SpiritVisuals.shielded(t.entityId());
-        int hp = t == null ? 0 : t.hp(), max = t == null ? 0 : t.maxHp(), absorption = t == null ? 0 : t.absorption();
-        if (player != null) {
-            hp = (int)Math.ceil(player.getHealth());
-            max = (int)Math.ceil(player.getMaxHealth());
-            absorption = (int)Math.ceil(player.getAbsorptionAmount());
-        }
-        // Up to four rows. Scale the value of each heart for modded health pools.
-        int unit = Math.max(1, (int)Math.ceil((max + (double)absorption) / 76));
-        int red = (int)Math.ceil(max / (2.0 * unit)), gold = (int)Math.ceil(absorption / (2.0 * unit));
-        int rows = (red + gold + 9) / 10;
-        String name = t == null ? I18n.get("witherrequiem.target.none") : t.name();
-        String title = I18n.get("witherrequiem.target.name", name);
+        boolean sick = SpiritVisuals.toxic(t.entityId()), golden = SpiritVisuals.shielded(t.entityId());
+        int hp = player != null ? (int)Math.ceil(player.getHealth()) : t.hp();
+        int max = Math.max(1, player != null ? (int)Math.ceil(player.getMaxHealth()) : t.maxHp());
+        int absorption = player != null ? (int)Math.ceil(player.getAbsorptionAmount()) : t.absorption();
+        int per = Math.max(1, (int)Math.ceil((max + (double)absorption) / 24)); // never more than a dozen hearts in the line
+        int red = (int)Math.ceil(max / (2.0 * per)), gold = (int)Math.ceil(absorption / (2.0 * per));
+        var armed = GhostHud.armedCycles() ? GhostHud.armedPerk() : null;
+        int accent = armed == null ? 0xD9A8FF : GhostHud.color(armed);
+        boolean other = t.entityId() != watchedId;
+        String name = other ? mc.font.plainSubstrByWidth(t.name(), 70) : "";
         var use = mc.options.keyUse;
-        String hint = I18n.get("witherrequiem.target.switch");
-        int iconW = KeyIcon.width(mc.font, use) + 4;
-        int width = Math.min(screenWidth-16, Math.max(112,Math.max(mc.font.width(title)+32,mc.font.width(hint)+iconW+14)));
-        int x = 8, y = 8, bottom = y + 32 + rows * 9;
-        g.fill(x,y,x+width,bottom,0xDF18111F);
-        g.fill(x,y,x+2,bottom,0xFFBE97E8);
-        if (t != null) Fx.head(g,t.id(),t.name(),x+7,y+4,12,.95F);
-        g.drawString(mc.font,mc.font.plainSubstrByWidth(title,width-28),x+23,y+6,0xFFE7D3FA,false);
-        for (int i=0; i<red+gold; i++) {
-            int hx=x+8+(i%10)*8, hy=y+19+(i/10)*9;
-            g.blit(ICONS,hx,hy,16,0,9,9);
-            int points = i<red ? hp - 2*unit*i : absorption - 2*unit*(i-red);
-            if (points > 0) g.blit(i<red && golden ? GOLDEN : sick && i<red ? TOXIC : ICONS,hx,hy,(i<red?52:160)+(points<=unit?9:0),i<red&&(golden||sick)?90*SpiritVisuals.heartFrame():0,9,9);
+        boolean choose = roster.size() > 1;
+
+        int width = (other ? 13 + mc.font.width(name) + 5 : 0) + (red + gold) * 8 + 1
+                + (armed != null ? 13 : 0) + (choose ? KeyIcon.MOUSE_WIDTH + 4 : 0);
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(cx, cy, 0);
+        float scale = .8F * unit;
+        pose.scale(scale, scale, 1);
+        int x = -width / 2, y = -5;
+        if (armed != null) {
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            g.blit(new ResourceLocation("witherrequiem","textures/gui/ability/" + armed.id + ".png"), x, y - 1, 11, 11, 0, 0, 18, 18, 18, 18);
+            x += 13;
         }
-        if (unit>1) g.drawString(mc.font,"×"+unit,x+91,y+19,0xFFE5CFF5,false);
-        KeyIcon.draw(g, mc.font, use, x + 7, bottom - 14, 0xD7C4E1, 1);
-        g.drawString(mc.font,mc.font.plainSubstrByWidth(hint,width-12-iconW),x+7+iconW,bottom-12,0xFFD7C4E1,false);
+        if (other) {
+            Fx.head(g, t.id(), t.name(), x, y, 9, alpha);
+            g.drawString(mc.font, name, x + 12, y + 1, Fx.argb(accent, alpha), true);
+            x += 13 + mc.font.width(name) + 5;
+        }
+        for (int i = 0; i < red + gold; i++, x += 8) {
+            g.blit(ICONS, x, y, 16, 0, 9, 9);
+            int points = i < red ? hp - 2 * per * i : absorption - 2 * per * (i - red);
+            if (points > 0) g.blit(i < red && golden ? GOLDEN : sick && i < red ? TOXIC : ICONS, x, y, (i < red ? 52 : 160) + (points <= per ? 9 : 0),
+                    i < red && (golden || sick) ? 90 * SpiritVisuals.heartFrame() : 0, 9, 9);
+        }
+        if (choose) KeyIcon.draw(g, mc.font, use, x + 5, y - 1, accent, alpha * .9F);
+        pose.popPose();
     }
     private SurvivorTarget() {}
 }

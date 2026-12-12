@@ -141,7 +141,7 @@ public final class GhostPerks {
         if (!target.serverLevel().addFreshEntity(copy)) return false;
         target.addEffect(new MobEffectInstance(SpiritContent.HIDDEN.get(), SpectralDecoy.DURATION, 0, false, false, true));
         target.getPersistentData().putUUID(ACTIVE_DECOY, copy.getUUID());
-        PerkFx.decoy(target);
+        PerkFx.decoy(copy);
         return true;
     }
     @SubscribeEvent public static void afterEffects(TickEvent.PlayerTickEvent e) {
