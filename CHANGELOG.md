@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2 — Rastro de posesión
+
+- El mob poseído suelta de vez en cuando una motita morada. En primera persona no aparece en tu propia vista.
+
 ## 1.6.1 — Animaciones y daño
 
 - Las acciones de los mobs poseídos ya se ven: la oveja come pasto, el pez globo se infla, el sniffer excava, el evoker levanta los brazos, el ghast pone cara de disparo, el hoglin da el cabezazo y el creeper se hincha.
