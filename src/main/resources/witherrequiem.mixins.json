@@ -25,6 +25,7 @@
     "PurpleButtonMixin",
     "BackdropMixin",
     "TitleMixin",
+    "LockMixin",
     "DisconnectedAccessor",
     "NarratorMixin",
     "NarratorAccessor",

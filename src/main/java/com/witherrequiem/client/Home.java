@@ -43,7 +43,7 @@ public final class Home extends Screen {
     private Home() { super(Component.literal("Wither Requiem")); }
 
     /** The group's server, from a file that is packed in the jar but kept out of the repository; null without it. */
-    private static String address() {
+    static String address() {
         var file = Home.class.getResourceAsStream("/assets/witherrequiem/server.txt");
         if (file == null) return null;
         try (file) {
@@ -166,11 +166,17 @@ public final class Home extends Screen {
         pose.translate(middle - 500 * scale, top, 0);
         pose.scale(scale, scale, 1);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        smooth(true); // drawn far below its own size: without this the letters come out jagged
         g.blit(NAME, -OFF_CENTRE, 0, 1024, 295, 0, 0, 1024, 295, 1024, 295);
         g.blit(LOGO, 0, 0, 1024, 295, 0, 0, 1024, 295, 1024, 295);
         g.blit(MODE, -OFF_CENTRE, 0, 1024, 295, 0, 0, 1024, 295, 1024, 295);
+        smooth(false);
         pose.popPose();
     }
+    private static void smooth(boolean on) {
+        for (var texture : new ResourceLocation[]{NAME, LOGO, MODE}) Minecraft.getInstance().getTextureManager().getTexture(texture).setFilter(on, false);
+    }
+
     /** The last word has landed and settled. */
     static boolean showOver() { return taken() >= HARD_AT + FALLING + 900; }
 
@@ -400,7 +406,6 @@ public final class Home extends Screen {
         if (p > 0 && taken() < 0) // the Wither shakes every one of them loose
             for (int i = 0; i < fake.size(); i++) broken.putIfAbsent(fake.get(i), now + i * 170L);
         swap();
-        if (taken() >= HARD_AT + FALLING) g.drawCenteredString(font, Schedule.announcement(), width / 2, 4, 0xD9A6FF);
         if (taken() >= HARD_AT + FALLING)
             g.drawCenteredString(font, Status.line(), width / 2, Math.min(real.get(1).getY() + 30, height - 10), 0xC9A0E8);
         if (taken() < DARK) smallPrint(g);
@@ -441,15 +446,12 @@ public final class Home extends Screen {
             if (askedAt == 0 && e.getScreen() instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen
                     && Minecraft.getInstance().getOverlay() == null) askedAt = Util.getMillis();
         }
-        /** A quiet day: the game is untouched except for the group's announcement. */
+        /** A quiet day: the game is untouched, except for a clock that is not easy to catch. */
         @SubscribeEvent public static void board(ScreenEvent.Render.Post e) {
             if (e.getScreen().getClass() != TitleScreen.class || Schedule.live()) return;
-            var font = Minecraft.getInstance().font;
-            var g = e.getGuiGraphics();
-            int middle = e.getScreen().width / 2;
             var left = Schedule.left();
-            g.drawCenteredString(font, Schedule.announcement(), middle, left == null ? 6 : 3, 0xD9A6FF);
-            if (left != null) g.drawCenteredString(font, "La tormenta despierta en " + Schedule.clock(left), middle, Schedule.announcement().isEmpty() ? 8 : 15, Schedule.colour(left));
+            if (left != null)
+                HiddenClock.draw(e.getGuiGraphics(), Minecraft.getInstance().font, e.getScreen().width, e.getScreen().height, Schedule.clock(left));
         }
         /** The menu's songs end where a world begins. */
         @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent e) {

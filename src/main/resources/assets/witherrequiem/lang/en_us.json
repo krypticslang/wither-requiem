@@ -199,5 +199,19 @@
   "witherrequiem.power.poppy": "Offer poppy",
   "witherrequiem.power.vex": "Summon vexes",
   "witherrequiem.power.mimic": "Mimic",
-  "witherrequiem.power.mirror": "Mirror spell"
+  "witherrequiem.power.mirror": "Mirror spell",
+  "witherrequiem.attempt": "Attempt #%s",
+  "witherrequiem.day": "Day %s",
+  "witherrequiem.alive": "%s/%s alive",
+  "witherrequiem.asleep": "The world is sleeping",
+  "witherrequiem.awake": "The world is awake",
+  "witherrequiem.searching": "Looking for the world…",
+  "witherrequiem.wait": "Wait for it to open.",
+  "witherrequiem.retry": "Try again",
+  "witherrequiem.entering": "Entering the world",
+  "witherrequiem.terrain": "Loading terrain",
+  "witherrequiem.loading.1": "The storm is waiting…",
+  "witherrequiem.loading.2": "Waking the world…",
+  "witherrequiem.loading.3": "Do not look at the sky…",
+  "witherrequiem.loading.4": "Something already knows your name…"
 }

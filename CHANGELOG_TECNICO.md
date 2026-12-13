@@ -2,6 +2,12 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.13.2
+
+- `client/Locked` y `LockMixin` (`ConnectScreen.connect`): bloquean y borran el servidor del grupo mientras hay un evento pendiente.
+- `client/HiddenClock`; MOTD neutral `Witherfall|D<día>|<vivos>/<total>`; textos en `lang/`.
+- `client/Front.waiting/stage`: pinta `ConnectScreen` y `ReceivingLevelScreen`; `Home.logo` con filtrado lineal.
+
 ## 1.13.1
 
 - `client/Home` reemplaza `TitleScreen` (y la lista de servidores si hay uno guardado) en `ScreenEvent.Opening`.

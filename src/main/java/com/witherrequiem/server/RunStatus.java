@@ -13,8 +13,8 @@ public final class RunStatus {
     static String describe(MinecraftServer server) {
         long day = server.overworld().getDayTime() / 24_000 + 1;
         var players = server.getPlayerList().getPlayers();
-        String line = "Witherfall · Día " + day;
-        if (!players.isEmpty()) line += " · " + players.stream().filter(ServerEvents::living).count() + "/" + players.size() + " vivos";
+        String line = "Witherfall|D" + day; // read by the menu, which words it in each player's language
+        if (!players.isEmpty()) line += "|" + players.stream().filter(ServerEvents::living).count() + "/" + players.size();
         return line;
     }
 

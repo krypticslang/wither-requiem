@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.2
+
+- Pantallas de conexión y carga del mundo rediseñadas: logo más pequeño y nítido, barra animada y botón discreto.
+- El icono de la ventana es el logo del mod de la tormenta (se lee del que cada uno tiene instalado); sin él, un cuadro negro.
+- Antes del evento no hay textos: solo un reloj rojo escondido en el menú, que aparece, parpadea y se va.
+- Meter a mano la dirección del servidor antes de la hora la borra y deja una pantalla negra con el reloj.
+- Los textos salen en el idioma del juego (inglés o español).
+
 ## 1.13.1
 
 ### Menú de inicio

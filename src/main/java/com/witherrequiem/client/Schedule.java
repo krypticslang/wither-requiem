@@ -18,8 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The group's noticeboard: a small text file on the internet saying when the next night is, which attempt it is and
- * anything worth announcing. Outside an event the game stays as it was made.
+ * The group's noticeboard: a small text file on the internet saying when the next night is and which attempt it is. Outside an event the game stays as it was made.
  */
 public final class Schedule {
     private static final ZoneOffset HOME_ZONE = ZoneOffset.of("-05:00");
@@ -112,7 +111,6 @@ public final class Schedule {
         return opens != null && now.isBefore(opens) ? Duration.between(now, opens) : null;
     }
 
-    static String announcement() { return value("anuncio"); }
 
     /** The exact clock: "1 d 02:03:04", or without the days on the last one. Rounded up, so zero is the moment itself. */
     static String clock(Duration left) {
@@ -121,12 +119,5 @@ public final class Schedule {
         return days > 0 ? days + " d " + time : time;
     }
 
-    /** White while there is time, yellow inside the last hour, red inside ten minutes, blinking in the last one. */
-    static int colour(Duration left) {
-        long seconds = left.toSeconds();
-        if (seconds >= 3_600) return 0xFFFFFF;
-        if (seconds >= 600) return 0xFFE14D;
-        return seconds < 60 && Util.getMillis() % 600 < 300 ? 0x8A1020 : 0xFF3040;
-    }
     private Schedule() {}
 }

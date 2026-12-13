@@ -199,5 +199,19 @@
   "witherrequiem.power.poppy": "Ofrecer amapola",
   "witherrequiem.power.vex": "Invocar vexes",
   "witherrequiem.power.mimic": "Imitar monstruo",
-  "witherrequiem.power.mirror": "Espejismo"
+  "witherrequiem.power.mirror": "Espejismo",
+  "witherrequiem.attempt": "Intento #%s",
+  "witherrequiem.day": "Día %s",
+  "witherrequiem.alive": "%s/%s vivos",
+  "witherrequiem.asleep": "El mundo duerme",
+  "witherrequiem.awake": "El mundo está despierto",
+  "witherrequiem.searching": "Buscando el mundo…",
+  "witherrequiem.wait": "Espera a que se abra.",
+  "witherrequiem.retry": "Reintentar",
+  "witherrequiem.entering": "Entrando al mundo",
+  "witherrequiem.terrain": "Cargando el terreno",
+  "witherrequiem.loading.1": "La tormenta te espera…",
+  "witherrequiem.loading.2": "Despertando el mundo…",
+  "witherrequiem.loading.3": "No mires al cielo…",
+  "witherrequiem.loading.4": "Algo ya sabe tu nombre…"
 }

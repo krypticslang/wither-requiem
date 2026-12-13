@@ -5,15 +5,18 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.witherrequiem.WitherRequiem;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.ModList;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.stb.STBImage;
@@ -25,8 +28,7 @@ import org.lwjgl.system.MemoryUtil;
 public final class Front {
     /** Set while the Play button is still on its way in. */
     static boolean joining;
-    private static final ResourceLocation WITHER = new ResourceLocation("textures/entity/wither/wither.png");
-    private static final String[] WAITING = {"La tormenta te espera…", "Despertando el mundo…", "No mires al cielo…", "Algo ya sabe tu nombre…"};
+    private static final String[] WAITING = {"witherrequiem.loading.1", "witherrequiem.loading.2", "witherrequiem.loading.3", "witherrequiem.loading.4"};
 
     private static boolean pinned, released, renamed;
     private static long calledAt;
@@ -61,21 +63,25 @@ public final class Front {
         }
     }
 
-    /** The Wither's middle face, cut from the game's own texture and blown up without smoothing. */
-    public static byte[] head(Minecraft mc) throws java.io.IOException {
-        try (var in = mc.getResourceManager().getResourceOrThrow(WITHER).open();
-             var skin = NativeImage.read(in); var icon = new NativeImage(128, 128, false)) {
-            int unit = skin.getWidth() / 64; // a resource pack may draw it larger
-            for (int y = 0; y < 128; y++)
-                for (int x = 0; x < 128; x++)
-                    icon.setPixelRGBA(x, y, skin.getPixelRGBA(8 * unit + x * 8 * unit / 128, 8 * unit + y * 8 * unit / 128));
-            return icon.asByteArray();
+    /**
+     * The storm mod's own logo, read from the copy each player has installed, so nothing of it travels with us.
+     * Without that mod, a plain black square.
+     */
+    private static byte[] face() throws java.io.IOException {
+        var storm = ModList.get().getModFileById("witherstormmod");
+        if (storm != null) {
+            var logo = storm.getFile().findResource("wither_storm_mod_logo.png");
+            if (java.nio.file.Files.exists(logo)) return java.nio.file.Files.readAllBytes(logo);
+        }
+        try (var black = new NativeImage(128, 128, false)) {
+            black.fillRect(0, 0, 128, 128, 0xFF000000);
+            return black.asByteArray();
         }
     }
 
     private static void icon(Minecraft mc, long window) {
         try {
-            byte[] bytes = head(mc);
+            byte[] bytes = face();
             if (Minecraft.ON_OSX) { // macOS shows it in the dock
                 MacosUtil.loadIcon(() -> new java.io.ByteArrayInputStream(bytes));
                 return;
@@ -105,20 +111,47 @@ public final class Front {
         }
     }
 
-    /** The connecting screen, painted over: the storm, the logo and a line to wait with. Cancel stays. */
-    @SubscribeEvent public static void connecting(ScreenEvent.Render.Pre e) {
-        if (!(e.getScreen() instanceof ConnectScreen screen) || Home.dressed() < 1) return;
+    /** Every screen on the way in looks the same: the storm, a modest logo, one line and a thin bar. */
+    @SubscribeEvent public static void waiting(ScreenEvent.Render.Pre e) {
+        var screen = e.getScreen();
+        if (!(screen instanceof ConnectScreen || screen instanceof ReceivingLevelScreen) || Home.dressed() < 1) return;
         e.setCanceled(true); // drawn whole here, so the game's own status line never shows
         var g = e.getGuiGraphics();
-        var mc = Minecraft.getInstance();
-        Backdrop.draw(g);
+        var font = Minecraft.getInstance().font;
         int w = g.guiWidth(), h = g.guiHeight();
-        Home.logo(g, w / 2, 24, 240);
-        String dots = ".".repeat((int) (Util.getMillis() / 400 % 4));
-        g.drawCenteredString(mc.font, WAITING[(int) (Util.getMillis() / 2_600 % WAITING.length)], w / 2, h / 2 + 8, 0xD9A6FF);
-        g.drawCenteredString(mc.font, "Entrando" + dots, w / 2, h / 2 + 22, 0x8A7A9A);
+        stage(g);
+        long now = Util.getMillis();
+        g.drawCenteredString(font, Component.translatable(WAITING[(int) (now / 2_600 % WAITING.length)]), w / 2, h / 2 - 4, 0xE6CCFF);
+        bar(g, w / 2, h / 2 + 12, now);
+        g.drawCenteredString(font, Component.translatable(screen instanceof ConnectScreen ? "witherrequiem.entering" : "witherrequiem.terrain"), w / 2, h / 2 + 22, 0x8A7A9A);
+        g.drawCenteredString(font, Component.translatable("witherrequiem.attempt", Schedule.attempt()), w / 2, h - 14, 0x6A5A7A);
         for (var child : screen.children())
-            if (child instanceof AbstractWidget widget) widget.render(g, e.getMouseX(), e.getMouseY(), e.getPartialTick());
+            if (child instanceof AbstractWidget widget) {
+                widget.setWidth(120);
+                widget.setX(w / 2 - 60);
+                widget.setY(h - 42);
+                widget.render(g, e.getMouseX(), e.getMouseY(), e.getPartialTick());
+            }
+    }
+
+    /** The shared backdrop: darker towards the edges so the middle reads first. */
+    static void stage(GuiGraphics g) {
+        int w = g.guiWidth(), h = g.guiHeight();
+        Backdrop.draw(g);
+        g.fillGradient(0, 0, w, h / 2, 0xB0000000, 0x20000000);
+        g.fillGradient(0, h / 2, w, h, 0x20000000, 0xC0000000);
+        Home.logo(g, w / 2, Math.max(12, h / 2 - 62), 116);
+    }
+
+    /** No real progress to show, so a light that runs along a hairline. */
+    private static void bar(GuiGraphics g, int middle, int y, long now) {
+        int half = 70, from = middle - half;
+        g.fill(from, y, from + 2 * half, y + 2, 0xFF2A1638);
+        int head = (int) (now % 1_600 * (2 * half + 40) / 1_600) - 40;
+        for (int i = 0; i < 40; i++) {
+            int x = head + i;
+            if (x >= 0 && x < 2 * half) g.fill(from + x, y, from + x + 1, y + 2, (55 + i * 5) << 24 | 0xC060FF);
+        }
     }
     private Front() {}
 }
