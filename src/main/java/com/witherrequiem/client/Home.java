@@ -214,6 +214,34 @@ public final class Home extends Screen {
         return net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new ResourceLocation(WitherRequiem.MOD_ID, name));
     }
 
+    /** Set once the menu's song has come down to the player's own setting: it stays there until the game is closed. */
+    private static boolean settled;
+    /** How long it plays in full before it starts to give way, and how long the giving way takes. */
+    private static final long HOLD = 75_000, DRIFT = 40_000;
+
+    /**
+     * Through the master volume, so that it is heard even by whoever keeps music off; after a good part of the song it
+     * slides slowly to what they had chosen for music, silence included.
+     */
+    private static final class StormSong extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+        private final long born = Util.getMillis();
+        StormSong() {
+            super(sound("menu_storm"), net.minecraft.sounds.SoundSource.MASTER, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom());
+            relative = true;
+            attenuation = Attenuation.NONE;
+            looping = true;
+            volume = level();
+        }
+        private float level() {
+            float k = settled ? 1 : Fx.clamp((Util.getMillis() - born - HOLD) / (float) DRIFT);
+            if (k >= 1) settled = true;
+            float chosen = Minecraft.getInstance().options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MUSIC);
+            return Math.max(.0001F, .26F * Fx.lerp(1, chosen, k));
+        }
+        @Override public boolean canStartSilent() { return true; }
+        @Override public void tick() { volume = level(); }
+    }
+
     /** Sweden that drags, chokes and dies while the menu is being taken. */
     private static final class CalmSong extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
         CalmSong() {
@@ -242,9 +270,7 @@ public final class Home extends Screen {
         if (p < 1) return;
         long now = Util.getMillis();
         if (stormSong == null || now - stormAt > 3_000 && !sounds.isActive(stormSong)) {
-            stormSong = new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound("menu_storm").getLocation(),
-                    net.minecraft.sounds.SoundSource.MASTER, .3F, 1, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
-                    true, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+            stormSong = new StormSong();
             stormAt = now;
             sounds.play(stormSong);
         }
@@ -437,7 +463,7 @@ public final class Home extends Screen {
 
     @Mod.EventBusSubscriber(modid = WitherRequiem.MOD_ID, value = Dist.CLIENT)
     public static final class Door {
-        private static boolean greeted;
+        private static boolean greeted, arrived;
         static { Schedule.start(); }
         /** When the narrator question could first be seen; zero until then, negative once answered. */
         private static long askedAt;
@@ -448,16 +474,23 @@ public final class Home extends Screen {
         /** The menu's songs end where a world begins. */
         @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
             var mc = Minecraft.getInstance();
-            if (mc.level == null) {
-                Schedule.refresh();
-                // A song of the game's already playing when the hour arrives would talk over ours.
-                if (Schedule.live()) mc.getMusicManager().stopPlaying();
-                // The hour arrives with someone already at the title: it happens in front of them.
-                if (mc.getOverlay() == null && mc.screen != null && mc.screen.getClass() == TitleScreen.class && Schedule.live()) {
+            Schedule.refresh();
+            // The hour arrives: whatever is open, world or settings, is left behind, so nothing shows before its time.
+            if (!arrived && Schedule.live() && mc.getOverlay() == null && !(mc.screen instanceof ConnectScreen)) {
+                arrived = true;
+                if (!(mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen || mc.screen instanceof Home)) {
                     greeted = true;
                     askedAt = 0; // the narrator asks again, and can be cut off again
+                    if (mc.level != null) { // the same way the pause menu leaves, so a world is saved
+                        mc.level.disconnect();
+                        mc.clearLevel(new net.minecraft.client.gui.screens.GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+                    }
                     mc.setScreen(new net.minecraft.client.gui.screens.AccessibilityOnboardingScreen(mc.options));
                 }
+            }
+            if (mc.level == null) {
+                // A song of the game's already playing when the hour arrives would talk over ours.
+                if (Schedule.live()) mc.getMusicManager().stopPlaying();
                 return;
             }
             if (stormSong != null) mc.getSoundManager().stop(stormSong);

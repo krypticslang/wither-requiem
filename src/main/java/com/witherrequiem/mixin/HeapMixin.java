@@ -32,7 +32,7 @@ public abstract class HeapMixin {
         var mc = Minecraft.getInstance();
         float fading = (now - witherrequiem$falling) / 1000F;
         if (mc.screen != null) mc.screen.render(g, 0, 0, partial);
-        Heap.draw(g, fading);
+        Heap.draw(g, mouseX, mouseY, fading);
         if (fading > 2.2F) {
             Heap.done();
             mc.setOverlay(null);
@@ -42,6 +42,6 @@ public abstract class HeapMixin {
 
     @Inject(method = "render", at = @At("TAIL"))
     private void witherrequiem$heads(GuiGraphics g, int mouseX, int mouseY, float partial, CallbackInfo ci) {
-        Heap.draw(g, -1);
+        Heap.draw(g, mouseX, mouseY, -1);
     }
 }

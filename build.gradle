@@ -79,6 +79,8 @@ repositories {
 dependencies {
     // Minecraft/Forge itself
     implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
+    // Player Animator (MIT): optional at run time. Copy the jar into libs/ to build.
+    compileOnly files('libs/player-animation-lib-forge-1.0.2-rc1+1.20.jar')
     // Simple Voice Chat API: compile-only, the plugin class is only ever loaded by Voice Chat itself
     compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.6.0'
     // Improved possession: the morph engine and its core library. Deobfuscated from SRG names.

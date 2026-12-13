@@ -67,21 +67,6 @@ public final class Fx {
         }
     }
 
-    private static final net.minecraft.resources.ResourceLocation LOGO =
-            new net.minecraft.resources.ResourceLocation("witherrequiem", "textures/gui/wither.png");
-
-    /** Barely visible Wither emblem that breathes slowly behind the scene. */
-    public static void logo(GuiGraphics g, int w, int h, int rgb, float alpha, float t) {
-        float a = alpha * (.8f + .2f * (float) Math.sin(t * 1.1f));
-        if (a < .004f) return;
-        int size = (int) (h * .75f);
-        g.flush();
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
-        g.blit(LOGO, (w - size) / 2, (h - size) / 2 + (int) (Math.sin(t * .5f) * h * .01f), size, size, 0, 0, 16, 16, 16, 16);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
-    }
-
     public static float lerp(float a, float b, float p) { return a + (b - a) * p; }
 
     /** Text that shrinks to fit maxW (screen pixels), so long names never overflow. */
@@ -151,16 +136,17 @@ public final class Fx {
         return (r << 16) | (gg << 8) | bl;
     }
 
-    /** Wither Storm marker: the emblem texture inside the usual frame. */
+    /** Wither Storm marker: a nether star inside the usual frame. */
     public static void skull(GuiGraphics g, int x, int y, int size, float alpha) {
         int b = Math.max(1, size / 10);
         g.fill(x - b, y - b, x + size + b, y + size + b, argb(0xC77DFF, alpha * .9f));
         g.fill(x - b + 1, y - b + 1, x + size + b - 1, y + size + b - 1, argb(0x14021F, alpha));
-        g.flush();
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(.85f, .6f, 1f, alpha);
-        g.blit(LOGO, x + 1, y + 1, size - 2, size - 2, 0, 0, 16, 16, 16, 16);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(x + 1, y + 1, 0);
+        pose.scale((size - 2) / 16f, (size - 2) / 16f, 1);
+        if (alpha > .5f) g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR), 0, 0);
+        pose.popPose();
     }
 
     private static final float[] OUT_X = {-1, 1, 0, 0, -1, 1, -1, 1}, OUT_Y = {0, 0, -1, 1, -1, 1, 1, -1};

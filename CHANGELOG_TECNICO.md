@@ -2,6 +2,50 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.23.0
+
+- Sin crystal.png; dragon_skip.ogg recortado de la canción; FadingMusic.skip.
+
+## 1.22.0
+
+- Equipo y skin leídos del jugador en el cliente; StormSong con deriva al volumen MUSIC; WrongSong tras la muerte; sin emblema wither.png.
+
+## 1.21.0
+
+- Reparto por lista de jugadores; sorteo con el UUID del dragón; rastro del dragón escrito por fotograma y leído en partial=1.
+
+## 1.20.0
+
+- Emotes `shield`, `meme`, `spin`.
+
+## 1.19.0
+
+- `client/Emotes`: Player Animator opcional sobre los actores; emotes convertidos a JSON (fuera del repo).
+
+## 1.18.0
+
+- `DragonCinema.introduce/second/burst`; probado con Oculus + Complementary.
+
+## 1.17.0
+
+- `DragonActors.act`: comportamiento aleatorio por actor, anclado a la plataforma (100,48,0). Títulos en `textures/gui/names/`.
+
+## 1.16.0
+
+- `client/DragonActors`: jugadores y dragón dibujados sin entrar al mundo; `CinemaHideMixin` oculta los reales.
+
+## 1.15.0
+
+- `client/Heap` reescrito: ragdolls Verlet de 7 puntos, ratón por GLFW; espera a que nadie juegue (máx. 40 s).
+
+## 1.14.0
+
+- `client/DragonCinema` + `CinemaCameraMixin`: solo cliente, sin paquetes nuevos. `Home.Door.arrived` para la llegada del evento.
+
+## 1.13.22
+
+- `Heap.pending()` ya no depende de `Schedule.live()`.
+
 ## 1.13.21
 
 - `HeapMixin` retiene `LoadingOverlay` (renueva `fadeOutStart`) hasta que `Heap.full()`; el derrumbe dibuja solo la pantalla de detrás. Solo en la primera carga.

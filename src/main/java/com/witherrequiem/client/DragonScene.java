@@ -11,9 +11,11 @@ final class DragonScene {
     private static boolean active;
     private static FadingMusic track;
     private static int age;
+    private static boolean cutOff;
     static void set(boolean value) {
         if (active == value) return;
         active = value; age = 0;
+        if (value) cutOff = false;
         if (!active) silence();
     }
     static void tick() {
@@ -22,14 +24,30 @@ final class DragonScene {
         if (mc.level == null || mc.level.dimension() != Level.END) { set(false); return; }
         if (ClientHooks.cinematicActive()) { silence(); return; }
         mc.getMusicManager().stopPlaying();
+        if (cutOff) return;
+        if (DragonCinema.waiting()) return;
         // The sound manager may discard the instance when the player changes an audio device.
         if (track == null || age % 40 == 0 && !mc.getSoundManager().isActive(track)) {
             track = new FadingMusic(ModContent.DRAGON_SONG.get(), .9F, 1.5F, .8F, true);
             mc.getSoundManager().play(track);
         }
+        track.duck(DragonCinema.presenting() ? .55F : 1);
         age++;
     }
     static boolean playing() { return active; }
+    /** Stops dead, without the fade, and does not come back this fight. */
+    static void cut() {
+        if (track != null) {
+            var sounds = Minecraft.getInstance().getSoundManager();
+            sounds.stop(track);
+            // Where it was, a scrap of it caught on itself until it grinds to a stop.
+            sounds.play(new FadingMusic(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
+                    new net.minecraft.resources.ResourceLocation(com.witherrequiem.WitherRequiem.MOD_ID, "dragon_skip")), .9F, .01F, .1F));
+        }
+        track = null;
+        cutOff = true;
+    }
+    static void skip(int ticks) { if (track != null) track.skip(ticks); }
     private static void silence() { if (track != null) { track.fadeOut(); track = null; } }
     static void render(GuiGraphics g, int w, int h) {
         if (!active || age <= 0 || age > 270 || ClientHooks.cinematicActive()) return;

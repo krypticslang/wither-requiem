@@ -47,3 +47,8 @@ src/main/resources/assets/witherrequiem/storm_beat.bin
 src/main/resources/assets/witherrequiem/sounds/menu_calm.ogg
 # Voice made with the system speech engine
 src/main/resources/assets/witherrequiem/sounds/narrator_dead.ogg
+
+# Third-party emotes and the local library jar the build compiles against
+src/main/resources/assets/witherrequiem/emotes/
+libs/
+src/main/resources/assets/witherrequiem/sounds/dragon_skip.ogg

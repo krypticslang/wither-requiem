@@ -45,7 +45,6 @@ public final class VictoryRenderer {
         g.fillGradient(0, bar, w, h / 2, Fx.argb(0x1A0A2E, .35f * rise * master), Fx.argb(0xC9A6F0, .22f * rise * master));
         g.fillGradient(0, h / 2, w, h - bar, Fx.argb(0xC9A6F0, .22f * rise * master), Fx.argb(0xFFE9C9, .30f * rise * master));
         if (t < .5f) g.fill(0, 0, w, h, Fx.argb(0xFFFFFF, (1 - t / .5f) * .6f * master));
-        Fx.logo(g, w, h, 0xE8D8FF, .05f * rise * master, t);
         Fx.ash(g, w, h, -t, 50, .6f * master * rise, 0xF1E4FF); // light motes rising instead of ash
 
         float cx = w / 2f, cy = h * .42f;

@@ -213,5 +213,15 @@
   "witherrequiem.loading.1": "The storm is waiting…",
   "witherrequiem.loading.2": "Waking the world…",
   "witherrequiem.loading.3": "Do not look at the sky…",
-  "witherrequiem.loading.4": "Something already knows your name…"
+  "witherrequiem.loading.4": "Something already knows your name…",
+  "witherrequiem.cinema.skip": "[SPACE] skip",
+  "witherrequiem.cinema.title": "ENDER DRAGON",
+  "witherrequiem.cinema.place": "The End · night one",
+  "witherrequiem.cinema.boss": "ENDER DRAGON",
+  "witherrequiem.cinema.crystals_left": "%s crystals left",
+  "witherrequiem.cinema.crystals_left.one": "%s crystal left",
+  "witherrequiem.cinema.passed": "The Ender Dragon has fallen",
+  "witherrequiem.cinema.stats": "Time %s:%s   ·   Crystals %s",
+  "witherrequiem.cinema.title.solo": "JUST YOU",
+  "witherrequiem.cinema.title.duo": "TWO ON ONE"
 }

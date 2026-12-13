@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.23.0
+
+- Cristales solo en texto, glitch de pantalla suave y la canción se traba como disco quemado.
+
+## 1.22.0
+
+- La entrada usa el equipo real de cada jugador, sin animales ni espectadores; contador de cristales pequeño; el dragón cae con un fallo; la música del menú acaba en el volumen que elegiste.
+
+## 1.21.0
+
+- La entrada muestra solo a quienes están conectados, con emotes al azar, variantes según cuántos sean y un final en grupo. El dragón ya no tiembla.
+
+## 1.20.0
+
+- Más emotes en las presentaciones.
+
+## 1.19.0
+
+- Las presentaciones muestran solo el nombre, y cada uno hace un emote.
+
+## 1.18.0
+
+- Cada presentación tiene sonidos y efectos propios, con barrido de cámara y golpe del título.
+
+## 1.17.0
+
+- El grupo aparece sobre la plataforma de obsidiana y se mueve con más vida; las tarjetas usan el título propio de cada uno.
+
+## 1.16.0
+
+- Nueva entrada de la pelea del dragón: ojos en calma mientras habla, llega el grupo entero, se miran, el dragón se enfurece y ruge.
+
+## 1.15.0
+
+- En la carga caen los personajes completos como muñecos de trapo; se pueden agarrar, lanzar y empujar con el mouse.
+
+## 1.14.0
+
+- Prototipo de cinemáticas para la pelea del dragón.
+- Cuando llega la hora del evento, el juego te saca al inicio desde cualquier mundo o pantalla.
+
+## 1.13.22
+
+- Las cabezas salen siempre en la primera carga, haya evento o no.
+
 ## 1.13.21
 
 - La carga se alarga a propósito: primero Mojang normal, las cabezas caen despacio y al derrumbarse ya está el menú detrás.

@@ -68,5 +68,10 @@
         "stream": true
       }
     ]
+  },
+  "dragon_skip": {
+    "sounds": [
+      "witherrequiem:dragon_skip"
+    ]
   }
 }

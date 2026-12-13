@@ -24,6 +24,8 @@
     "TeamColorMixin",
     "PurpleButtonMixin",
     "HeapMixin",
+    "CinemaCameraMixin",
+    "CinemaHideMixin",
     "BackdropMixin",
     "TitleMixin",
     "LockMixin",

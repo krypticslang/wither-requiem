@@ -49,7 +49,6 @@ public class GameOverScreen extends Screen {
         float unit = height / 240f, cx = width / 2f;
         float in = Fx.prog(t, 0, .6f);
         g.fillGradient(0, 0, width, height, Fx.argb(0x14021F, .93f * in), Fx.argb(0x000000, .97f * in));
-        Fx.logo(g, width, height, 0xB48CE0, .05f * in, t);
         if (dramatic) {
             if (t < .5f) g.fill(0, 0, width, height, Fx.argb(0xE0C8FF, (1 - t / .5f) * .6f));
             float beat = (float) Math.pow(Math.max(0, Math.sin(t * 1.6f * Math.PI * 2)), 6) * (1 - Fx.prog(t, 0, 8f));

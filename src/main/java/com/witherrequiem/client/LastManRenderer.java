@@ -44,7 +44,6 @@ public final class LastManRenderer {
         g.fill(0, 0, w, bar, 0xFF000000);
         g.fill(0, h - bar, w, h, 0xFF000000);
         g.fill(0, bar, w, h - bar, Fx.argb(0x0A0014, Fx.inOut(Fx.prog(t, 0, 3f)) * .42f * master));
-        Fx.logo(g, w, h, 0xB48CE0, .06f * Fx.prog(t, 1f, 3f) * master, t);
         float beat = (float) Math.pow(Math.max(0, Math.sin(t * 2.2f)), 8);
         Fx.vignette(g, w, h, 0x5A0A7A, (.5f + beat * .6f) * master * Fx.prog(t, .5f, 2));
         Fx.ash(g, w, h, t, 45, .5f * master * Fx.prog(t, 1, 3), 0x9A7BB5);

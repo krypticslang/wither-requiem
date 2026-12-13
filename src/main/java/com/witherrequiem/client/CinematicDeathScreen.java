@@ -112,7 +112,6 @@ public class CinematicDeathScreen extends Screen {
         g.pose().translate((Fx.rnd((int) (t * 60)) - .5f) * 9 * shake, (Fx.rnd((int) (t * 60) + 31) - .5f) * 9 * shake, 0);
 
         g.fillGradient(0, 0, width, height, Fx.argb(0x24083A, bg * .62f * master), Fx.argb(0x030006, bg * .9f * master));
-        Fx.logo(g, width, height, 0xB48CE0, .08f * Fx.prog(t, 0, 2.5f) * master, t);
 
         // impact: flash + expanding shockwave frame
         if (t < .4f) g.fill(-20, -20, width + 20, height + 20, Fx.argb(0xE0C8FF, (1 - t / .4f) * .75f * master));
