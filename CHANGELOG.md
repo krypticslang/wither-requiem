@@ -12,6 +12,11 @@ Documentación completa (comandos, cómo encadenarlos, escenarios previstos y no
 - **Arreglos:** botón de créditos que se quedaba tras revivir; detección de derrota tras reabrir; final de victoria repetido.
 - Todos deben usar la misma versión que el servidor.
 
+## 1.29.1
+
+- En los créditos, Wither Requiem vuelve a salir por detrás de Minecraft, no por encima.
+- Emotecraft, Player Animator y Bendy Lib van dentro del jar: se instala un solo archivo.
+
 ## 1.29.0
 
 - Comandos `/requiem estado | revivir | reabrir | reiniciar | limpiar` para el servidor.

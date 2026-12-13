@@ -2,6 +2,11 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.29.1
+
+- Orden de dibujo de los logos en FinaleScreen igual al del menú.
+- `nestMods` empaqueta además tres jars de `libs/`.
+
 ## 1.29.0
 
 - `server/AdminCommand`; `ServerEvents.rearm/revive`; guardia en `Finale.stormFell`.

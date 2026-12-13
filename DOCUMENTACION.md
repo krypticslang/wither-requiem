@@ -1,4 +1,4 @@
-# Wither Requiem 1.29.0 — documentación completa
+# Wither Requiem 1.29.1 — documentación completa
 
 Forge 1.20.1 (47.x), Java 17. La **misma versión** va en el servidor y en todos los jugadores.
 Historial: [CHANGELOG.md](CHANGELOG.md) · Habilidades por mob: [HABILIDADES.md](HABILIDADES.md) · Parte técnica: [CHANGELOG_TECNICO.md](CHANGELOG_TECNICO.md)
@@ -6,10 +6,9 @@ Historial: [CHANGELOG.md](CHANGELOG.md) · Habilidades por mob: [HABILIDADES.md]
 ## 1. Instalación
 | Pieza | ¿Obligatoria? | Sin ella |
 | --- | --- | --- |
-| `witherrequiem-1.29.0.jar` (lleva dentro Woodwalkers y Crafted Core) | Sí | — |
+| `witherrequiem-1.29.1.jar` (lleva dentro Woodwalkers, Crafted Core, Emotecraft, Player Animator y Bendy Lib) | Sí | — |
 | El mod de la Tormenta | Para la partida | No hay fases ni final de victoria automático |
 | Simple Voice Chat | Para la voz y la radio | La radio no transmite |
-| Player Animator | No | En los finales y cinemáticas los personajes no hacen emotes |
 
 El jar lleva la dirección del servidor y arte y música de terceros: **compartirlo solo en privado**.
 

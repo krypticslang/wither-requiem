@@ -219,10 +219,16 @@ dependencies {
     nested 'maven.modrinth:woodwalkers:1.20.1-forge-5.8.13'
     nested 'maven.modrinth:crafted-core:1.20.1-forge-5.8.3'
 }
+// Emotecraft (CC-BY-4.0, KosmX), Player Animator (MIT, KosmX) and Bendy Lib (KosmX) travel inside too, from libs/.
+def nestedFiles = [
+    ['emotecraft', '2.2.7-b.build.50', 'libs/emotecraft-for-MC1.20.1-2.2.7-b.build.50-forge.jar'],
+    ['player-animator', '1.0.2-rc1+1.20', 'libs/player-animation-lib-forge-1.0.2-rc1+1.20.jar'],
+    ['bendy-lib', '4.0.0', 'libs/bendy-lib-forge-4.0.0.jar'],
+].collect { [it[0], it[1], file(it[2])] }
 def nestedDir = layout.buildDirectory.dir('nested-mods')
 tasks.register('nestMods') {
     notCompatibleWithConfigurationCache('resolves the nested mod files while it runs')
-    inputs.files(configurations.nested)
+    inputs.files(configurations.nested, nestedFiles.collect { it[2] })
     outputs.dir(nestedDir)
     doLast {
         def root = nestedDir.get().asFile
@@ -233,6 +239,10 @@ tasks.register('nestMods') {
             def file = a.file; java.nio.file.Files.copy(file.toPath(), new File(folder, file.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             def v = a.moduleVersion.id.version.replaceFirst(/^1\.20\.1-forge-/, '')
             entries << """{"identifier":{"group":"${a.moduleVersion.id.group}","artifact":"${a.moduleVersion.id.name}"},"version":{"range":"[${v},)","artifactVersion":"${v}"},"path":"META-INF/jarjar/${file.name}","isObfuscated":false}"""
+        }
+        nestedFiles.each { name, v, file ->
+            java.nio.file.Files.copy(file.toPath(), new File(folder, file.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            entries << """{"identifier":{"group":"dev.kosmx","artifact":"${name}"},"version":{"range":"[${v},)","artifactVersion":"${v}"},"path":"META-INF/jarjar/${file.name}","isObfuscated":false}"""
         }
         new File(folder, 'metadata.json').text = '{"jars":[' + entries.join(',') + ']}'
     }

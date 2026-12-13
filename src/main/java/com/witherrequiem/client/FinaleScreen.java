@@ -336,15 +336,6 @@ final class FinaleScreen extends Screen {
         pose.scale(unit, unit, 1);
         pose.translate(-512 + shake, -147, 0);
         RenderSystem.enableBlend();
-        float first = Fx.outBack(Fx.prog(t, .2F, .8F));
-        if (first > 0) {
-            pose.pushPose();
-            pose.translate(512, 80, 0);
-            pose.scale(first, first, 1);
-            pose.translate(-512, -80, 0);
-            g.blit(MINECRAFT, 0, 0, 1024, 295, 0, 0, 1024, 295, 1024, 295);
-            pose.popPose();
-        }
         float down = Fx.prog(t, 1, 1.5F);
         if (down > 0) {
             float ease = down * down * (3 - 2 * down), torn = down < 1 ? (float) Math.sin(t * 40) * 9 * (1 - down) : 0;
@@ -353,6 +344,15 @@ final class FinaleScreen extends Screen {
             g.setColor(1, 1, 1, Math.min(1, down * 2));
             g.blit(REQUIEM, 0, 0, 1024, 295, 0, 0, 1024, 295, 1024, 295);
             g.setColor(1, 1, 1, 1);
+            pose.popPose();
+        }
+        float first = Fx.outBack(Fx.prog(t, .2F, .8F));
+        if (first > 0) {
+            pose.pushPose();
+            pose.translate(512, 80, 0);
+            pose.scale(first, first, 1);
+            pose.translate(-512, -80, 0);
+            g.blit(MINECRAFT, 0, 0, 1024, 295, 0, 0, 1024, 295, 1024, 295);
             pose.popPose();
         }
         if (t >= 2.8F) {
