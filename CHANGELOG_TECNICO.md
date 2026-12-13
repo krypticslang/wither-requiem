@@ -2,6 +2,30 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.29.0
+
+- `server/AdminCommand`; `ServerEvents.rearm/revive`; guardia en `Finale.stormFell`.
+
+## 1.28.0
+
+- Listas de créditos en FinaleScreen; ROLL 80, STICKS 38, invulnerabilidad de victoria 120 s.
+
+## 1.27.0
+
+- FinaleScreen reescrita: dibujo de personajes con partialTick, física de sprint-salto, tarjetas de estadísticas.
+
+## 1.26.0
+
+- El servidor se cierra al instante del wipe; CreditsMsg, números de ServerStatsCounter, protocolo nuevo.
+
+## 1.25.0
+
+- Glitch.freeze/fall, EndSong, WinScreenMixin (sin pausa).
+
+## 1.24.0
+
+- server/Finale (reloj y cierre en SavedData), FinaleMsg, FinaleScreen, Finales, WinScreenAccessor.
+
 ## 1.23.0
 
 - Sin crystal.png; dragon_skip.ogg recortado de la canción; FadingMusic.skip.

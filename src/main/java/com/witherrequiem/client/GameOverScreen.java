@@ -32,6 +32,13 @@ public class GameOverScreen extends Screen {
 
     @Override
     protected void init() {
+        if (dramatic) { // the wipe page offers one thing
+            addRenderableWidget(Button.builder(Component.translatable("witherrequiem.finale.see"), b -> {
+                b.active = false;
+                ClientHooks.askCredits();
+            }).bounds(width / 2 - 80, (int) (height * .72F), 160, 20).build());
+            return;
+        }
         int bw = 130, gap = 8;
         revealBtn = addRenderableWidget(Button.builder(Component.translatable("witherrequiem.stats.show"), b -> {
             revealed = true; revealStart = System.nanoTime(); b.visible = false;
@@ -63,6 +70,12 @@ public class GameOverScreen extends Screen {
             Fx.textFit(g, font, I18n.get("witherrequiem.stats.title"), cx, 18, 1.8f, 0xC77DFF, in, true, width * .9f);
         }
 
+        if (dramatic) {
+            Fx.textFit(g, font, I18n.get("witherrequiem.stats.none"), cx, height * .4f, 1.4f, 0xB8A8C8, Fx.prog(t, 1.5f, 1f), true, width * .9f);
+            Fx.textFit(g, font, I18n.get("witherrequiem.stats.remembers"), cx, height * .52f, 1f, 0x8A7A9B, Fx.prog(t, 2.5f, 1f), true, width * .9f);
+            super.render(g, mx, my, pt);
+            return;
+        }
         // storm column (left) and players (right)
         int left = (int) (width * .06f), top = 46;
         float u = !revealed ? -1 : (revealStart < 0 ? t : (System.nanoTime() - revealStart) / 1e9f);
@@ -112,7 +125,7 @@ public class GameOverScreen extends Screen {
         Fx.text(g, font, v, x + 125 - font.width(v) / 2f, y, .9f, 0xEADCF7, a, true);
     }
 
-    @Override public boolean shouldCloseOnEsc() { return true; }
+    @Override public boolean shouldCloseOnEsc() { return !dramatic; }
     @Override public void onClose() { minecraft.setScreen(previous); }
     @Override public boolean isPauseScreen() { return false; }
 }

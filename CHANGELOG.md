@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.29.0
+
+- Comandos `/requiem estado | revivir | reabrir | reiniciar | limpiar` para el servidor.
+- Arreglos: el botón de créditos ya no se queda tras revivir; reabrir vuelve a armar la detección de muerte de todos; dos muertes de la Tormenta no repiten el final.
+
+## 1.28.0
+
+- Créditos más largos: creadores, mods usados, música y recursos, Mojang y Forge.
+
+## 1.27.0
+
+- Final malo como disco quemado sin risas; los tres logos animados; despedida más pequeña y natural; estadísticas rediseñadas con transición.
+
+## 1.26.0
+
+- Botón "Ver créditos" al morir todos, pantalla final con estadísticas detalladas, despedida con puñetazo y carrera separada.
+
+## 1.25.0
+
+- Los créditos del End se desploman y cortan; créditos animados con la cara de cada jugador, notas grandes y despedida al ganar. El único fallo que suena es la música trabándose.
+
+## 1.24.0
+
+- Finales de partida con créditos (ganar y perder), créditos del End que no se saltan y se rompen. /reabrir vuelve a abrir el servidor tras perder.
+
 ## 1.23.0
 
 - Cristales solo en texto, glitch de pantalla suave y la canción se traba como disco quemado.

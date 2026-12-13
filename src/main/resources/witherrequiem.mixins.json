@@ -24,6 +24,8 @@
     "TeamColorMixin",
     "PurpleButtonMixin",
     "HeapMixin",
+    "WinScreenAccessor",
+    "WinScreenMixin",
     "CinemaCameraMixin",
     "CinemaHideMixin",
     "BackdropMixin",

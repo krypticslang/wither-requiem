@@ -100,7 +100,7 @@ final class DragonActors {
     }
 
     /** What the real one is wearing and holding. Of one's own, a weapon from the hotbar is drawn if the hand holds none. */
-    private static void dress(Actor a, ClientLevel level) {
+    static void dress(Actor a, ClientLevel level) {
         for (var player : level.players())
             if (player.getGameProfile().getName().equalsIgnoreCase(a.name)) a.real = player;
         if (a.real == null) return;

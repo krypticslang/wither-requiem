@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 
 /** Server-authoritative spectator actions and cinematic updates. */
 public final class Net {
-    private static final String VERSION = "9";
+    private static final String VERSION = "11";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WitherRequiem.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -40,6 +40,9 @@ public final class Net {
         CHANNEL.registerMessage(3, PhaseMsg.class, PhaseMsg::encode, PhaseMsg::decode, PhaseMsg::handle, toClient);
         CHANNEL.registerMessage(4, VictoryMsg.class, VictoryMsg::encode, VictoryMsg::decode, VictoryMsg::handle, toClient);
         CHANNEL.registerMessage(5, GameOverMsg.class, GameOverMsg::encode, GameOverMsg::decode, GameOverMsg::handle, toClient);
+        CHANNEL.registerMessage(17, FinaleMsg.class, FinaleMsg::encode, FinaleMsg::decode, FinaleMsg::handle, toClient);
+        CHANNEL.registerMessage(18, CreditsMsg.class, CreditsMsg::encode, CreditsMsg::decode, CreditsMsg::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(6, TargetsMsg.class, TargetsMsg::encode, TargetsMsg::decode, TargetsMsg::handle, toClient);
         CHANNEL.registerMessage(9, SpeakersMsg.class, SpeakersMsg::encode, SpeakersMsg::decode, SpeakersMsg::handle, toClient);
         CHANNEL.registerMessage(8, StatsRequestMsg.class, StatsRequestMsg::encode, StatsRequestMsg::decode, StatsRequestMsg::handle,
@@ -137,6 +140,34 @@ public final class Net {
             return new GameOverMsg(s, l);
         }
         void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.onGameOver(this)); }
+    }
+
+    /** The credits of a run that is over: won or lost, with everyone's numbers, the detailed ones in the same order. */
+    public record FinaleMsg(boolean good, GameOverMsg stats, List<long[]> numbers) {
+        void encode(FriendlyByteBuf b) {
+            b.writeBoolean(good);
+            stats.encode(b);
+            b.writeVarInt(numbers.size());
+            for (long[] n : numbers) b.writeLongArray(n);
+        }
+        static FinaleMsg decode(FriendlyByteBuf b) {
+            boolean good = b.readBoolean();
+            var stats = GameOverMsg.decode(b);
+            var numbers = new ArrayList<long[]>();
+            for (int i = Math.min(b.readVarInt(), 32); i > 0; i--) numbers.add(b.readLongArray());
+            return new FinaleMsg(good, stats, numbers);
+        }
+        void handle(Supplier<NetworkEvent.Context> c) { client(c, () -> ClientHooks.onFinale(this)); }
+    }
+
+    /** From a dead player of a wiped run: roll the credits. */
+    public record CreditsMsg() {
+        void encode(FriendlyByteBuf b) {}
+        static CreditsMsg decode(FriendlyByteBuf b) { return new CreditsMsg(); }
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> com.witherrequiem.server.Finale.request(c.get().getSender()));
+            c.get().setPacketHandled(true);
+        }
     }
 
     /** kind: 0 = player, 1 = Wither Storm. */

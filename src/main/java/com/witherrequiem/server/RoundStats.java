@@ -2,6 +2,7 @@ package com.witherrequiem.server;
 
 import com.witherrequiem.net.Net;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,7 +16,7 @@ import java.util.UUID;
 /** Per-session statistics (the world resets after a wipe, so they live only in memory). Server thread only. */
 public final class RoundStats {
     private static final class P {
-        String name; float damage; final long joined = System.nanoTime(); long died = -1; Component cause = Component.empty();
+        String name; float damage; net.minecraft.stats.ServerStatsCounter counter; final long joined = System.nanoTime(); long died = -1; Component cause = Component.empty();
         P(String n) { name = n; }
     }
 
@@ -25,7 +26,47 @@ public final class RoundStats {
 
     private RoundStats() {}
 
-    public static void join(ServerPlayer p) { PLAYERS.computeIfAbsent(p.getUUID(), k -> new P(p.getGameProfile().getName())).name = p.getGameProfile().getName(); }
+    public static void join(ServerPlayer p) {
+        P entry = PLAYERS.computeIfAbsent(p.getUUID(), k -> new P(p.getGameProfile().getName()));
+        entry.name = p.getGameProfile().getName();
+        entry.counter = p.getStats(); // kept: it can still be read after they leave
+    }
+
+    /** The order of {@link #numbers}: each has a text key witherrequiem.finale.stat.N. */
+    public static final int NUMBERS = 10;
+
+    /** What the game itself counted for each player of the message, in its order. */
+    public static List<long[]> numbers(Net.GameOverMsg message) {
+        var out = new ArrayList<long[]>();
+        for (var stat : message.players()) {
+            var p = PLAYERS.get(stat.id());
+            var n = new long[NUMBERS];
+            if (p != null && p.counter != null) {
+                var c = p.counter;
+                for (var block : net.minecraftforge.registries.ForgeRegistries.BLOCKS) n[0] += c.getValue(net.minecraft.stats.Stats.BLOCK_MINED.get(block));
+                for (var item : net.minecraftforge.registries.ForgeRegistries.ITEMS) {
+                    if (item instanceof net.minecraft.world.item.BlockItem) n[1] += c.getValue(net.minecraft.stats.Stats.ITEM_USED.get(item));
+                    n[8] += c.getValue(net.minecraft.stats.Stats.ITEM_CRAFTED.get(item));
+                }
+                for (var way : List.of(net.minecraft.stats.Stats.WALK_ONE_CM, net.minecraft.stats.Stats.SPRINT_ONE_CM, net.minecraft.stats.Stats.CROUCH_ONE_CM,
+                        net.minecraft.stats.Stats.SWIM_ONE_CM, net.minecraft.stats.Stats.FLY_ONE_CM, net.minecraft.stats.Stats.AVIATE_ONE_CM))
+                    n[2] += custom(c, way);
+                n[2] /= 100;
+                n[3] = custom(c, net.minecraft.stats.Stats.JUMP);
+                n[4] = custom(c, net.minecraft.stats.Stats.MOB_KILLS);
+                n[5] = custom(c, net.minecraft.stats.Stats.DEATHS);
+                n[6] = custom(c, net.minecraft.stats.Stats.DAMAGE_DEALT) / 10;
+                n[7] = custom(c, net.minecraft.stats.Stats.DAMAGE_TAKEN) / 10;
+                n[9] = custom(c, net.minecraft.stats.Stats.PLAY_TIME) / 20 / 60;
+            }
+            out.add(n);
+        }
+        return out;
+    }
+
+    private static long custom(net.minecraft.stats.ServerStatsCounter c, ResourceLocation which) {
+        return c.getValue(net.minecraft.stats.Stats.CUSTOM.get(which));
+    }
     public static void damage(UUID id, float amount) { P p = PLAYERS.get(id); if (p != null) p.damage += amount; markStorm(); }
     public static void died(UUID id, Component cause) { P p = PLAYERS.get(id); if (p != null) { p.died = System.nanoTime(); p.cause = cause; } }
     public static void revived(UUID id) { P p = PLAYERS.get(id); if (p != null) { p.died = -1; p.cause = Component.empty(); } }

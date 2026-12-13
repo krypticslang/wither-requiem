@@ -27,7 +27,7 @@ public final class ClientHooks {
     /** True while any of our cinematics owns the soundscape; vanilla background music is held back. */
     public static boolean cinematicActive() {
         var screen = Minecraft.getInstance().screen;
-        return screen instanceof CinematicDeathScreen || screen instanceof GameOverScreen
+        return screen instanceof CinematicDeathScreen || screen instanceof GameOverScreen || screen instanceof FinaleScreen
                 || LastManRenderer.active() || VictoryRenderer.active() || PhaseBanner.active();
     }
 
@@ -80,7 +80,18 @@ public final class ClientHooks {
             return;
         }
         gameOver = msg;
+        wiped = true;
         gameOverAt = System.nanoTime() + 3_500_000_000L;
+    }
+
+    /** Everyone died: where there was a choice to spectate, there is the one to see the credits. */
+    static boolean wiped;
+
+    static void askCredits() { Net.CHANNEL.sendToServer(new Net.CreditsMsg()); }
+
+    public static void onFinale(Net.FinaleMsg msg) {
+        reset();
+        Finales.begin(msg);
     }
 
     public static void onTargets(Net.TargetsMsg msg) { SpectatorUi.setTargets(msg); }
@@ -93,6 +104,7 @@ public final class ClientHooks {
 
     public static void reset() {
         ShapeActions.reset();
+        wiped = false;
         pendingDeath = null;
         gameOver = null;
         WITHER_VICTIMS.clear();

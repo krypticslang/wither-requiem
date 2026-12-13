@@ -41,6 +41,12 @@ public final class TestCommand {
         return Command.SINGLE_SUCCESS;
     }
 
+    private static int preview(CommandSourceStack src, boolean good) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), Finale.message(src.getServer(), good));
+        return Command.SINGLE_SUCCESS;
+    }
+
     /** Plays your own microphone back through the ghost / radio filter so one player can test the voice path. */
     private static int voice(CommandSourceStack src, String mode) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = src.getPlayerOrException();
@@ -86,6 +92,12 @@ public final class TestCommand {
             Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Net.LastManMsg(p.getUUID(), p.getGameProfile().getName()));
             return Command.SINGLE_SUCCESS;
         }));
+        d.register(Commands.literal("reabrir").requires(s -> s.hasPermission(3)).executes(ctx -> {
+            Finale.reopen(ctx.getSource().getServer());
+            ServerEvents.rearm();
+            ctx.getSource().sendSuccess(() -> Component.translatable("witherrequiem.finale.reopened"), true);
+            return Command.SINGLE_SUCCESS;
+        }));
         d.register(Commands.literal("bannertest").requires(s -> s.hasPermission(2)).executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
             Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Net.AnnounceMsg(fakeWither(p, UUID.randomUUID(), "Cryptic")));
@@ -105,6 +117,10 @@ public final class TestCommand {
                     Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Net.VictoryMsg(List.of(new Net.Named(p.getUUID(), p.getGameProfile().getName()))));
                     return Command.SINGLE_SUCCESS;
                 }))
+                // A look at either ending: nobody is put out and nothing is locked.
+                .then(Commands.literal("final")
+                        .then(Commands.literal("bueno").executes(ctx -> preview(ctx.getSource(), true)))
+                        .then(Commands.literal("malo").executes(ctx -> preview(ctx.getSource(), false))))
                 .then(Commands.literal("gameover").executes(ctx -> {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                     Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Net.GameOverMsg(

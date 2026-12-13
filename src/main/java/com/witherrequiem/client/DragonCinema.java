@@ -116,7 +116,6 @@ public final class DragonCinema {
             if (!halved && fightAge > 20 && dragon.getHealth() > 0 && dragon.getHealth() <= dragon.getMaxHealth() / 2) {
                 halved = true;
                 half = 14;
-                stutter(.6F);
                 DragonScene.skip(30);
             }
             if (!fallen && fightAge > 20 && dragon.getHealth() <= 0) {
@@ -163,14 +162,13 @@ public final class DragonCinema {
         }
     }
 
-    /** A scrap of broken signal, heard. */
-    private static void stutter(float loud) {
-        play(SoundEvents.ELDER_GUARDIAN_CURSE, 1.9F, .25F * loud);
-        play(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), .5F, .7F * loud);
-    }
-
     /** Once the dragon has fallen, something small goes wrong now and then, even out of the End. */
     private static void aftermath(Minecraft mc) {
+        // Credits bring their own music: ours steps aside.
+        if (wrong != null && (mc.screen instanceof net.minecraft.client.gui.screens.WinScreen || mc.screen instanceof FinaleScreen)) {
+            mc.getSoundManager().stop(wrong);
+            wrong = null;
+        }
         if (wrong != null) {
             mc.getMusicManager().stopPlaying();
             if (wrong.isStopped()) wrong = null;
@@ -179,7 +177,6 @@ public final class DragonCinema {
         if (faultIn > 0 && --faultIn == 0) {
             fault = 6;
             faultIn = 900 + mc.level.random.nextInt(1500);
-            stutter(.3F);
         }
     }
 

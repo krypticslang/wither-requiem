@@ -46,6 +46,7 @@ public final class ServerEvents {
         if (server == null) return;
         var heroes = RoundStats.heroes(server, id -> !DEAD.contains(id));
         Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Net.VictoryMsg(heroes));
+        Finale.stormFell();
     }
 
     @SubscribeEvent
@@ -71,6 +72,7 @@ public final class ServerEvents {
         } else if (alive.isEmpty() && !wipeFired) {
             wipeFired = true;
             Net.CHANNEL.send(PacketDistributor.ALL.noArg(), RoundStats.build(server));
+            Finale.wiped(server);
         }
     }
 
@@ -115,6 +117,10 @@ public final class ServerEvents {
     private static void clearState(UUID id) {
         DEAD.remove(id); RoundStats.revived(id); lastManFired = false; wipeFired = false;
     }
+
+    static void rearm() { lastManFired = false; wipeFired = false; }
+
+    static void revive(UUID id) { clearState(id); }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) { clearState(e.getEntity().getUUID()); }

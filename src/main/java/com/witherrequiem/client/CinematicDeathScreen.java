@@ -69,7 +69,10 @@ public class CinematicDeathScreen extends Screen {
         // vanilla positions: Respawn at h/4+72, Title Screen at h/4+96, 200x20
         int bw = Math.min(200, width - 20), x = width / 2 - bw / 2;
         addRenderableWidget(new FxButton(x, height / 4 + 72, bw, 20,
-                hardcore ? I18n.get("witherrequiem.death.spectate") : I18n.get("witherrequiem.death.respawn"), true, b -> beginOutro()));
+                ClientHooks.wiped ? I18n.get("witherrequiem.finale.see") : hardcore ? I18n.get("witherrequiem.death.spectate") : I18n.get("witherrequiem.death.respawn"), true, b -> {
+                    if (ClientHooks.wiped) ClientHooks.askCredits();
+                    else beginOutro();
+                }));
         addRenderableWidget(new FxButton(x, height / 4 + 96, bw, 20, I18n.get("witherrequiem.death.menu"), false, b -> confirmTitle()));
         addRenderableWidget(new FxButton(x, height / 4 + 120, bw, 20, I18n.get("witherrequiem.stats.title"), false, b -> requestStats()));
     }
@@ -183,6 +186,9 @@ public class CinematicDeathScreen extends Screen {
 
         boolean ready = t >= MIN_DELAY && outroStart < 0;
         int idx = 0;
+        // The news that nobody is left can land after the buttons are up.
+        for (var w : children()) if (w instanceof FxButton b && ClientHooks.wiped && b.getY() == height / 4 + 72)
+            b.setMessage(net.minecraft.network.chat.Component.literal(I18n.get("witherrequiem.finale.see")));
         for (var w : children()) if (w instanceof FxButton b) {
             float p = Fx.prog(t, 1.8f + idx * .15f, .5f);
             b.fade = p * master;
