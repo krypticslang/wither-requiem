@@ -35,6 +35,15 @@ __pycache__/
 src/main/resources/assets/witherrequiem/textures/gui/storm/
 # The group's server address
 src/main/resources/assets/witherrequiem/server.txt
+# Where the group's event board is
+src/main/resources/assets/witherrequiem/evento.url
 
 # macOS
 .DS_Store
+# Someone else's cover song and the beat measured from it: in the group's jar only
+src/main/resources/assets/witherrequiem/sounds/storm_menu.ogg
+src/main/resources/assets/witherrequiem/storm_beat.bin
+# A louder cut of one of the game's own songs: not ours to put in the repository
+src/main/resources/assets/witherrequiem/sounds/menu_calm.ogg
+# Voice made with the system speech engine
+src/main/resources/assets/witherrequiem/sounds/narrator_dead.ogg

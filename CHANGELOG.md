@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.13.1
+
+### Menú de inicio
+- Empieza pareciendo Minecraft normal, con Sweden de fondo (suena aunque la música esté apagada). La cuenta solo corre con el juego en primer plano y vuelve a empezar si lo ocultas. Los botones no funcionan: al hacerles clic se caen.
+- Al hacer clic, o a los 6 segundos, el Wither corrompe el menú: tiembla, hay estática, suena la tormenta y cambia el panorama.
+- Logo nuevo: Wither Requiem sale de detrás de Minecraft y HARDCORE cae al final con golpe, chispas y brillo.
+- Botones morados con gotas, que brillan al pasar el ratón, y cenizas subiendo.
+- **Play** conecta directo al servidor del grupo.
+- El menú falso es el de Minecraft completo (Java Edition, todos sus botones y textos), pero ninguno funciona.
+
+- Al corromperse, Sweden se ralentiza y se rompe, todo queda en negro un momento y entra una versión metal de Moog City; el logo late con ella.
+
+- El nombre baja despacio y HARDCORE cae después.
+
+- El juego empieza siempre en la pantalla del narrador. La voz que se quema solo sale si le das a Continuar antes de que el narrador termine de hablar.
+
+- El glitch rompe la imagen de verdad y deja ver el menú nuevo encima del viejo.
+
+- Todos los botones falsos se caen antes de que salgan los morados.
+
+### Eventos
+- En un día normal, arriba sale un reloj exacto hasta el evento: blanco, amarillo en la última hora, rojo en los últimos 10 minutos y parpadeando en el último.
+- Todo lo del menú se activa solo el día y a la hora que diga la pizarra (un archivo en internet). El resto del tiempo el juego se ve normal, con el anuncio arriba.
+- El número de intento sale de la pizarra.
+
+### Ventana y conexión
+- La ventana se queda al frente hasta que termina la animación, y avisa si estás en otra app. Luego pasa a llamarse Wither Requiem con su icono.
+- Pantalla de conexión propia y, si el servidor está apagado, "El mundo duerme" con Reintentar.
+- Bajo los botones: intento, día y supervivientes (lo pone el servidor en su descripción).
+
+### Resto de pantallas
+- Detrás de los ajustes y demás menús se ve la tormenta oscurecida, en vez de tierra.
+- La pantalla de carga de mods se tiñe de morado.
+
+### Modpack
+- Se añade Emotecraft (con playerAnimator y bendy-lib). Va aparte del jar de Wither Requiem, en el cliente y en el servidor.
+
 ## 1.13.0
 
 ### Menú de inicio

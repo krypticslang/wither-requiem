@@ -2,6 +2,28 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.13.1
+
+- `client/Home` reemplaza `TitleScreen` (y la lista de servidores si hay uno guardado) en `ScreenEvent.Opening`.
+- `Home.corruption()` va de 0 a 1, una vez por sesión: empieza a los 6 s (caída de 3 s) o 0,3 s después de un clic (caída de 1,8 s). Antes de llegar a 1, los botones llaman a `poke` en vez de a su acción.
+- La cuenta se reinicia en `Home.tick()` si la ventana pierde el foco antes de empezar la corrupción. `menu_calm` suena por el volumen general, no el de música.
+- Música: `menu_calm` (`sounds/menu_calm.ogg`: Sweden desde el segundo 40, con volumen subido; en `.gitignore`) hasta que `corruption() > 0`; `music.menu` se cancela en `PlaySoundEvent`.
+- `org.gradle.caching=false`: una compilación sacada de la caché llega sin refmap y el juego real crashea.
+- Transición: caída de 2 s, 1,4 s en negro y 0,4 s de fundido. `menu_storm` (`sounds/storm_menu.ogg`) en bucle; `storm_beat.bin` guarda 30 golpes por segundo y escala el logo. Los dos archivos están en `.gitignore`.
+- La caída dura 4,5 s. `Door` abre `AccessibilityOnboardingScreen` antes del primer menú; `narrator_dead` suena si se pulsa Continuar en los primeros 6 s de esa pantalla.
+- Tiempos desde el final de la caída: negro 1,4 s, fundido 1,6 s, nombre a 1,9 s (dura 2,2 s), HARDCORE a 4,4 s. `narrator_dead.ogg` se generó con `say` y se deformó; está en `.gitignore`.
+- `client/Glitch` copia el framebuffer y redibuja filas desplazadas y separadas por color; `Home.bleed` recorta ventanas del menú nuevo sobre el viejo.
+- `Home` tiene dos grupos de botones: `fake` (copia del menú de vanilla, inertes) y `real` (Play, Options, Quit), que se intercambian en el negro. `title_java.png` es la cuarta capa.
+- `NarratorMixin` calla al narrador real mientras suena `narrator_dead`; los botones usan `Home.dressed()`, no `corruption()`.
+- `server/RunStatus`: MOTD con día y vivos cada 5 s en servidor dedicado; `client/Status` lo lee con un ping.
+- `client/Schedule`: lee la pizarra (URL en `evento.url`, fuera del repo) cada 60 s, copia en `config/witherfall-evento.txt`; `live()` queda activo hasta cerrar el juego.
+- `client/Front`: GLFW flotante y aviso hasta `showOver()`, icono y título (`TitleMixin`), pantalla de conexión y `client/Asleep`.
+- Logo: tres capas de 1024×295 sobre el mismo lienzo (`title_minecraft`, `title_name`, `title_hardcore`).
+- `client/ButtonStyle` sustituye el `blitNineSliced` de `AbstractButton` cuando `corruption() >= 0.6`; los deslizadores solo se tintan (`PurpleButtonMixin`).
+- `client/Backdrop` reemplaza la tierra de `Screen.renderDirtBackground` (`BackdropMixin`); `ClearListMixin` quita los tres blits de tierra de `AbstractSelectionList.render`. Fuera de un evento ambos dejan la tierra original.
+- `PurpleLoadingMixin` tiñe `ForgeLoadingOverlay`; la primera ventana de Forge no se puede cambiar.
+- Fuera del repositorio, pero dentro del jar: `textures/gui/storm/` (imágenes de terceros, todos los derechos reservados; el jar no se publica) y `server.txt` (dirección del servidor; sin él se usa la primera de `servers.dat`).
+
 ## 1.13.0
 
 - `client/Home` reemplaza `TitleScreen` (y la lista de servidores si hay uno guardado) en `ScreenEvent.Opening`.

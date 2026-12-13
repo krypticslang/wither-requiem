@@ -44,5 +44,29 @@
         "stream": true
       }
     ]
+  },
+  "menu_calm": {
+    "sounds": [
+      {
+        "name": "witherrequiem:menu_calm",
+        "stream": true
+      }
+    ]
+  },
+  "menu_storm": {
+    "sounds": [
+      {
+        "name": "witherrequiem:storm_menu",
+        "stream": true
+      }
+    ]
+  },
+  "narrator_dead": {
+    "sounds": [
+      {
+        "name": "witherrequiem:narrator_dead",
+        "stream": true
+      }
+    ]
   }
 }

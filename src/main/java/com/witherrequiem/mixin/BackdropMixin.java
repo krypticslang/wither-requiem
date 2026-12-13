@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class BackdropMixin {
     @Redirect(method = "renderDirtBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIFFIIII)V"))
     private void witherrequiem$backdrop(GuiGraphics g, ResourceLocation dirt, int x, int y, int z, float u, float v, int w, int h, int tw, int th) {
-        Backdrop.draw(g);
+        if (com.witherrequiem.client.Schedule.live()) Backdrop.draw(g);
+        else g.blit(dirt, x, y, z, u, v, w, h, tw, th);
     }
 }

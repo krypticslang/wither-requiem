@@ -14,14 +14,14 @@ public abstract class PurpleButtonMixin {
     @Redirect(method = "renderWidget", require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitNineSliced(Lnet/minecraft/resources/ResourceLocation;IIIIIIIIII)V"))
     private void witherrequiem$style(GuiGraphics g, net.minecraft.resources.ResourceLocation sheet, int x, int y, int w, int h,
                                      int sliceW, int sliceH, int u, int v, int uOffset, int state) {
-        if ((Object) this instanceof AbstractButton && com.witherrequiem.client.Home.corruption() >= .6F) {
+        if ((Object) this instanceof AbstractButton && com.witherrequiem.client.Home.dressed() >= 1) {
             g.setColor(1, 1, 1, 1);
             com.witherrequiem.client.ButtonStyle.draw(g, x, y, w, h, state);
         } else g.blitNineSliced(sheet, x, y, w, h, sliceW, sliceH, u, v, uOffset, state);
     }
     @Redirect(method = "renderWidget", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;setColor(FFFF)V", ordinal = 0))
     private void witherrequiem$purple(GuiGraphics g, float r, float green, float b, float alpha) {
-        float taken = com.witherrequiem.client.Home.corruption();
+        float taken = com.witherrequiem.client.Home.dressed();
         g.setColor(r * (1 - .2F * taken), green * (1 - .44F * taken), b, alpha);
     }
 }

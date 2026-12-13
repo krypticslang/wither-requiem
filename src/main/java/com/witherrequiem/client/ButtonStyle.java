@@ -27,7 +27,7 @@ public final class ButtonStyle {
         }
         if (off) return;
         for (int i = 0; i < w / 28; i++) {
-            int px = x + 5 + grain.nextInt(Math.max(1, w - 12)), drop = 2 + grain.nextInt(4) + (over && i % 2 == 0 ? (int) (pulse * 2) : 0);
+            int px = x + 5 + grain.nextInt(Math.max(1, w - 12)), drop = 1 + grain.nextInt(2) + (over && i % 2 == 0 ? (int) (pulse * 1.5) : 0); // short: the next button is 4 below
             g.fill(px - 1, y + h - 1, px + 3, y + h + drop + 1, 0xFF12031F);
             g.fill(px, y + h - 1, px + 2, y + h + drop, rim);
         }

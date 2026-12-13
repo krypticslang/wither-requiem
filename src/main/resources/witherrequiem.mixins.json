@@ -24,6 +24,10 @@
     "TeamColorMixin",
     "PurpleButtonMixin",
     "BackdropMixin",
+    "TitleMixin",
+    "DisconnectedAccessor",
+    "NarratorMixin",
+    "NarratorAccessor",
     "ClearListMixin",
     "PurpleLoadingMixin"
   ],
