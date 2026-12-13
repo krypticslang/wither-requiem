@@ -23,6 +23,7 @@
     "CameraMixin",
     "TeamColorMixin",
     "PurpleButtonMixin",
+    "HeapMixin",
     "BackdropMixin",
     "TitleMixin",
     "LockMixin",

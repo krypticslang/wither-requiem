@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.13.21
+
+- La carga se alarga a propósito: primero Mojang normal, las cabezas caen despacio y al derrumbarse ya está el menú detrás.
+
+## 1.13.20
+
+- La pantalla de carga se llena de cabezas del grupo según avanza.
+
+## 1.13.19
+
+- La carga inicial vuelve a ser la de Mojang y se quitan los personajes.
+- Terreno y conexión: fondo del menú, frase, barra y texto, sin logo.
+
+## 1.13.18
+
+- La pantalla de terreno y la de conexión usan el mismo diseño que la carga inicial.
+
+## 1.13.17
+
+- Carga: los cinco de frente en silueta, se encienden con la barra y al final miran arriba.
+- Menú: sala de espera con quién está conectado.
+- Al conectarte y al cambiar de dimensión, tu personaje caminando.
+
+## 1.13.16
+
+- Pantalla de carga sencilla: como la de Minecraft pero oscura, sin nuestro logo, con los cinco corriendo sobre la barra.
+
+## 1.13.15
+
+- En la barra van los cinco en pequeño, corriendo y saltando en fila como en el juego.
+
+## 1.13.14
+
+- Fuera las cabezas sueltas: quedan los bailarines.
+
+## 1.13.13
+
+- Tus amigos aparecen en 3D bailando sobre la barra de carga, y cada parte del logo se anima por separado.
+
+## 1.13.12
+
+- Al terminar de cargar, las cabezas caen, el logo se lanza hacia delante y la pantalla se rompe en bloques.
+
+## 1.13.8
+
+- Cabezas de jugadores que caen y rebotan en la pantalla de carga, y logo animado.
+
+## 1.13.7
+
+- Pantalla de carga propia durante el evento, y sin la primera ventanita de Forge.
+
 ## 1.13.6
 
 - El efecto de la voz del narrador que se apaga sale siempre, aunque lo dejes terminar de hablar.

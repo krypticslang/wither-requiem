@@ -28,6 +28,7 @@ import org.lwjgl.system.MemoryUtil;
 public final class Front {
     /** Set while the Play button is still on its way in. */
     static boolean joining;
+
     private static final String[] WAITING = {"witherrequiem.loading.1", "witherrequiem.loading.2", "witherrequiem.loading.3", "witherrequiem.loading.4"};
 
     private static boolean pinned, released, renamed;
@@ -111,7 +112,10 @@ public final class Front {
         }
     }
 
-    /** Every screen on the way in looks the same: the storm, a modest logo, one line and a thin bar. */
+    /**
+     * Every screen on the way in, and between dimensions, looks the same as the rest of the menus: the storm's
+     * backdrop, one line, a thin bar and what is happening. No logo: it has had its moment.
+     */
     @SubscribeEvent public static void waiting(ScreenEvent.Render.Pre e) {
         var screen = e.getScreen();
         if (!(screen instanceof ConnectScreen || screen instanceof ReceivingLevelScreen) || Home.dressed() < 1) return;
@@ -121,9 +125,9 @@ public final class Front {
         int w = g.guiWidth(), h = g.guiHeight();
         stage(g);
         long now = Util.getMillis();
-        g.drawCenteredString(font, Component.translatable(WAITING[(int) (now / 2_600 % WAITING.length)]), w / 2, h / 2 - 4, 0xE6CCFF);
-        bar(g, w / 2, h / 2 + 12, now);
-        g.drawCenteredString(font, Component.translatable(screen instanceof ConnectScreen ? "witherrequiem.entering" : "witherrequiem.terrain"), w / 2, h / 2 + 22, 0x8A7A9A);
+        g.drawCenteredString(font, Component.translatable(WAITING[(int) (now / 2_600 % WAITING.length)]), w / 2, h / 2 - 16, 0xE6CCFF);
+        bar(g, w / 2, h / 2, now);
+        g.drawCenteredString(font, Component.translatable(screen instanceof ConnectScreen ? "witherrequiem.entering" : "witherrequiem.terrain"), w / 2, h / 2 + 10, 0x8A7A9A);
         g.drawCenteredString(font, Component.translatable("witherrequiem.attempt", Schedule.attempt()), w / 2, h - 14, 0x6A5A7A);
         for (var child : screen.children())
             if (child instanceof AbstractWidget widget) {
@@ -140,7 +144,6 @@ public final class Front {
         Backdrop.draw(g);
         g.fillGradient(0, 0, w, h / 2, 0xB0000000, 0x20000000);
         g.fillGradient(0, h / 2, w, h, 0x20000000, 0xC0000000);
-        Home.logo(g, w / 2, Math.max(12, h / 2 - 62), 116);
     }
 
     /** No real progress to show, so a light that runs along a hairline. */

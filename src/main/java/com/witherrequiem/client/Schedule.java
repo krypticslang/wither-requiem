@@ -29,6 +29,8 @@ public final class Schedule {
     private static long askedAt;
     private static boolean live;
 
+    static { start(); } // the loading screen asks before the menu exists
+
     private static Path copy() { return FMLPaths.CONFIGDIR.get().resolve("witherfall-evento.txt"); }
 
     /** Where the board is; only the built jar carries it. */
@@ -103,6 +105,9 @@ public final class Schedule {
         Instant opens = opens(), now = Instant.now();
         return live = opens != null && !now.isBefore(opens) && now.isBefore(opens.plus(Duration.ofHours(number("duracion", 4))));
     }
+
+    /** Whose heads rain on the loading screen, as written on the board. */
+    static String heads() { return value("cabezas"); }
 
     static int attempt() { return Math.max(1, number("intento", 1)); }
 

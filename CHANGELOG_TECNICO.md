@@ -2,6 +2,56 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.13.21
+
+- `HeapMixin` retiene `LoadingOverlay` (renueva `fadeOutStart`) hasta que `Heap.full()`; el derrumbe dibuja solo la pantalla de detrás. Solo en la primera carga.
+
+## 1.13.20
+
+- `client/Heap` + `HeapMixin` sobre la carga de Mojang; `client/Skins` vuelve. Nombres en la línea `cabezas:` de la pizarra.
+
+## 1.13.19
+
+- Fuera `Curtain`, `CurtainMixin`, `Cast` y `Skins`. `Front.waiting` vuelve a depender de `Home.dressed()`.
+
+## 1.13.18
+
+- `Curtain.frame` y `Curtain.line` compartidos con `Front.waiting`.
+
+## 1.13.17
+
+- `client/Dancers` pasa a `client/Cast` (`loading`, `roster`, `walker`). `Status.online()` usa la muestra de jugadores del ping. `Front.waiting` cubre `ConnectScreen` y `ReceivingLevelScreen` con evento activo.
+
+## 1.13.16
+
+- `Curtain` reescrita: marca de Mojang y barra como vanilla sobre fondo oscuro, `Dancers` encima y fundido simple. Fuera logo, chispas y bloques.
+
+## 1.13.15
+
+- `Dancers` usa los ángulos de `HumanoidModel` y la caída del salto vanilla, a escala pequeña y de perfil.
+
+## 1.13.14
+
+- `client/Heads` pasa a `client/Skins` (solo skins y cajas 3D); se quitaron las físicas.
+
+## 1.13.13
+
+- `client/Dancers`: modelos 3D desde las skins (normal/delgado/antiguo) bailando sobre la barra. `Heads.box` dibuja cualquier caja de una skin. Cada capa del logo entra con su propia animación.
+
+## 1.13.12
+
+- `Curtain` toma el fundido final (cabezas caen, logo se desvanece, fondo en bloques). `Heads.jolt()` a mitad de carga. Se quitó la bestia de fondo.
+
+## 1.13.8
+
+- `client/Heads`: cabezas 3D con físicas en la pantalla de carga. Nombres en la línea `cabezas:` de la pizarra; skins de Mojang guardadas en `config/witherfall-skins/`.
+- Logo animado en `Curtain` (cae, rebota, respira, tiembla).
+
+## 1.13.7
+
+- `CurtainMixin` + `client/Curtain`: pantalla de carga propia sobre `LoadingOverlay`, solo con evento activo.
+- En cliente se pone `earlyWindowControl = false` en `config/fml.toml` (vale desde el siguiente arranque).
+
 ## 1.13.6
 
 - La voz quemada del narrador suena siempre al salir de la pregunta del narrador, ya sin el límite de 6 s.
