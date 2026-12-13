@@ -2,6 +2,10 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.13.4
+
+- `client/Locked.refuse` (desde `LockMixin`): deja la pantalla de conexión 4 s y muestra el error de vainilla.
+
 ## 1.13.2
 
 - `client/Locked` y `LockMixin` (`ConnectScreen.connect`): bloquean y borran el servidor del grupo mientras hay un evento pendiente.

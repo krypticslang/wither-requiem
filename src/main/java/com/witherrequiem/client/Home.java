@@ -446,22 +446,18 @@ public final class Home extends Screen {
             if (askedAt == 0 && e.getScreen() instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen
                     && Minecraft.getInstance().getOverlay() == null) askedAt = Util.getMillis();
         }
-        /** A quiet day: the game is untouched, except for a clock that is not easy to catch. */
-        @SubscribeEvent public static void board(ScreenEvent.Render.Post e) {
-            if (e.getScreen().getClass() != TitleScreen.class || Schedule.live()) return;
-            var left = Schedule.left();
-            if (left != null)
-                HiddenClock.draw(e.getGuiGraphics(), Minecraft.getInstance().font, e.getScreen().width, e.getScreen().height, Schedule.clock(left));
-        }
         /** The menu's songs end where a world begins. */
         @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
             var mc = Minecraft.getInstance();
             if (mc.level == null) {
                 Schedule.refresh();
+                // A song of the game's already playing when the hour arrives would talk over ours.
+                if (Schedule.live()) mc.getMusicManager().stopPlaying();
                 // The hour arrives with someone already at the title: it happens in front of them.
                 if (mc.getOverlay() == null && mc.screen != null && mc.screen.getClass() == TitleScreen.class && Schedule.live()) {
                     greeted = true;
-                    mc.setScreen(new Home());
+                    askedAt = 0; // the narrator asks again, and can be cut off again
+                    mc.setScreen(new net.minecraft.client.gui.screens.AccessibilityOnboardingScreen(mc.options));
                 }
                 return;
             }
@@ -492,9 +488,9 @@ public final class Home extends Screen {
                 e.setNewScreen(new net.minecraft.client.gui.screens.AccessibilityOnboardingScreen(Minecraft.getInstance().options));
                 return;
             }
-            // Leaving a server lands on the server list: with one saved, that is home too.
+            // Leaving a server lands on the server list: with a server of our own to go to, that is home too.
             if (next.getClass() == TitleScreen.class || next.getClass() == JoinMultiplayerScreen.class
-                    && !(Minecraft.getInstance().screen instanceof Home) && server(Minecraft.getInstance()) != null)
+                    && !(Minecraft.getInstance().screen instanceof Home) && target(Minecraft.getInstance()) != null)
                 e.setNewScreen(new Home());
         }
     }

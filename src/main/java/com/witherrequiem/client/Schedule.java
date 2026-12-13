@@ -50,13 +50,14 @@ public final class Schedule {
     }
 
     static void refresh() {
-        if (askedAt != 0 && Util.getMillis() - askedAt < 60_000) return;
+        if (askedAt != 0 && Util.getMillis() - askedAt < 30_000) return;
         askedAt = Util.getMillis();
         String address = address();
         if (address.isEmpty()) return;
         Util.backgroundExecutor().execute(() -> {
             try {
-                var connection = new URL(address).openConnection();
+                // GitHub keeps a copy for five minutes; an address it has not seen gets the board as it is now.
+                var connection = new URL(address.startsWith("http") ? address + "?t=" + System.currentTimeMillis() / 1000 : address).openConnection();
                 connection.setConnectTimeout(5_000);
                 connection.setReadTimeout(5_000);
                 try (var in = connection.getInputStream()) {
@@ -104,20 +105,6 @@ public final class Schedule {
     }
 
     static int attempt() { return Math.max(1, number("intento", 1)); }
-
-    /** How long until the night opens, or null when none lies ahead. */
-    static Duration left() {
-        Instant opens = opens(), now = Instant.now();
-        return opens != null && now.isBefore(opens) ? Duration.between(now, opens) : null;
-    }
-
-
-    /** The exact clock: "1 d 02:03:04", or without the days on the last one. Rounded up, so zero is the moment itself. */
-    static String clock(Duration left) {
-        long all = (left.toMillis() + 999) / 1000, days = all / 86_400;
-        String time = String.format("%02d:%02d:%02d", all / 3_600 % 24, all / 60 % 60, all % 60);
-        return days > 0 ? days + " d " + time : time;
-    }
 
     private Schedule() {}
 }

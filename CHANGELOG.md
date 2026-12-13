@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.13.4
+
+- Fuera de un evento, entrar al servidor del grupo a mano falla como si estuviera apagado.
+- Ya no hay reloj escondido.
+- Si la hora llega con el juego abierto, también sale primero la pantalla del narrador.
+- La música normal del juego ya no suena encima de la del evento.
+
+## 1.13.3
+
+- Los cambios en la pizarra llegan en medio minuto, no en cinco.
+- Al salir del servidor se vuelve al menú, no a la lista de multijugador.
+
 ## 1.13.2
 
 - Pantallas de conexión y carga del mundo rediseñadas: logo más pequeño y nítido, barra animada y botón discreto.
