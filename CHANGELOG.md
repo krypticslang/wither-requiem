@@ -1,5 +1,17 @@
 # Changelog
 
+Documentación completa (comandos, cómo encadenarlos, escenarios previstos y no previstos): [DOCUMENTACION.md](DOCUMENTACION.md)
+
+## Todo lo nuevo desde 1.23.0
+
+- **Créditos del End:** no se pueden saltar, se traban y acaban en un corte.
+- **Victoria:** tres logos animados, créditos largos con notas, despedida de los personajes y estadísticas detalladas.
+- **Derrota:** botón "Ver créditos", final como disco quemado, servidor cerrado al instante y expulsión al terminar.
+- **Créditos:** Just_Cryptic y Tiberius_Gh, mods usados, música y recursos, Mojang y Forge.
+- **Servidor:** `/requiem estado | revivir <jugadores> | reabrir | reiniciar | limpiar`.
+- **Arreglos:** botón de créditos que se quedaba tras revivir; detección de derrota tras reabrir; final de victoria repetido.
+- Todos deben usar la misma versión que el servidor.
+
 ## 1.29.0
 
 - Comandos `/requiem estado | revivir | reabrir | reiniciar | limpiar` para el servidor.

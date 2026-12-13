@@ -1,5 +1,7 @@
 # Wither's Requiem
 
+**Documentación completa: [DOCUMENTACION.md](DOCUMENTACION.md)**
+
 Forge 1.20.1 mod: Wither-themed death screen, other-player death banner and Last Man Standing cinematic.
 
 ## Ghost abilities
