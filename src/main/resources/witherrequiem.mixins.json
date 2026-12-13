@@ -29,8 +29,7 @@
     "DisconnectedAccessor",
     "NarratorMixin",
     "NarratorAccessor",
-    "ClearListMixin",
-    "PurpleLoadingMixin"
+    "ClearListMixin"
   ],
   "injectors": {
     "defaultRequire": 1

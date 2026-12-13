@@ -2,6 +2,14 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.13.6
+
+- La voz quemada del narrador suena siempre al salir de la pregunta del narrador, ya sin el límite de 6 s.
+
+## 1.13.5
+
+- Fuera `PurpleLoadingMixin`: la pantalla de carga de Forge se queda como la original.
+
 ## 1.13.4
 
 - `client/Locked.refuse` (desde `LockMixin`): deja la pantalla de conexión 4 s y muestra el error de vainilla.
@@ -31,7 +39,6 @@ Detalle para quien toca el código. El resumen para jugadores está en `CHANGELO
 - Logo: tres capas de 1024×295 sobre el mismo lienzo (`title_minecraft`, `title_name`, `title_hardcore`).
 - `client/ButtonStyle` sustituye el `blitNineSliced` de `AbstractButton` cuando `corruption() >= 0.6`; los deslizadores solo se tintan (`PurpleButtonMixin`).
 - `client/Backdrop` reemplaza la tierra de `Screen.renderDirtBackground` (`BackdropMixin`); `ClearListMixin` quita los tres blits de tierra de `AbstractSelectionList.render`. Fuera de un evento ambos dejan la tierra original.
-- `PurpleLoadingMixin` tiñe `ForgeLoadingOverlay`; la primera ventana de Forge no se puede cambiar.
 - Fuera del repositorio, pero dentro del jar: `textures/gui/storm/` (imágenes de terceros, todos los derechos reservados; el jar no se publica) y `server.txt` (dirección del servidor; sin él se usa la primera de `servers.dat`).
 
 ## 1.13.0
@@ -41,7 +48,6 @@ Detalle para quien toca el código. El resumen para jugadores está en `CHANGELO
 - Logo: tres capas de 1024×295 sobre el mismo lienzo (`title_minecraft`, `title_name`, `title_hardcore`).
 - `client/ButtonStyle` sustituye el `blitNineSliced` de `AbstractButton` cuando `corruption() >= 0.6`; los deslizadores solo se tintan (`PurpleButtonMixin`).
 - `client/Backdrop` reemplaza la tierra de `Screen.renderDirtBackground` (`BackdropMixin`); `ClearListMixin` quita los tres blits de tierra de `AbstractSelectionList.render`. `options_background.png` y `light_dirt_background.png` van en negro para lo demás.
-- `PurpleLoadingMixin` tiñe `ForgeLoadingOverlay`; la primera ventana de Forge no se puede cambiar.
 - Fuera del repositorio, pero dentro del jar: `textures/gui/storm/` (imágenes de terceros, todos los derechos reservados; el jar no se publica) y `server.txt` (dirección del servidor; sin él se usa la primera de `servers.dat`).
 
 ## 1.12.0

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.6
+
+- El efecto de la voz del narrador que se apaga sale siempre, aunque lo dejes terminar de hablar.
+
+## 1.13.5
+
+- La pantalla de carga al abrir el juego ya no sale teñida de morado.
+
 ## 1.13.4
 
 - Fuera de un evento, entrar al servidor del grupo a mano falla como si estuviera apagado.

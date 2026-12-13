@@ -439,9 +439,8 @@ public final class Home extends Screen {
     public static final class Door {
         private static boolean greeted;
         static { Schedule.start(); }
-        /** When the narrator question could first be seen; its voice is speaking for about this long after. */
+        /** When the narrator question could first be seen; zero until then, negative once answered. */
         private static long askedAt;
-        private static final long SPEAKING = 6_000;
         @SubscribeEvent public static void asking(ScreenEvent.Render.Post e) {
             if (askedAt == 0 && e.getScreen() instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen
                     && Minecraft.getInstance().getOverlay() == null) askedAt = Util.getMillis();
@@ -472,10 +471,10 @@ public final class Home extends Screen {
         @SubscribeEvent public static void opening(ScreenEvent.Opening e) {
             var next = e.getNewScreen();
             if (next == null || !Schedule.live()) return;
-            // An easter egg for the impatient: cut the narrator off and its voice follows into the menu, burning out.
+            // However long one listens, the narrator's voice follows into the menu and burns out.
             var mc = Minecraft.getInstance();
             if (next.getClass() == TitleScreen.class && mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen
-                    && askedAt != 0 && Util.getMillis() - askedAt < SPEAKING) {
+                    && askedAt > 0) {
                 askedAt = -1;
                 ((com.witherrequiem.mixin.NarratorAccessor) mc.getNarrator()).witherrequiem$voice().clear();
                 burnVoice();
