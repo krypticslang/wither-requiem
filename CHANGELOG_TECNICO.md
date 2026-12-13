@@ -2,6 +2,16 @@
 
 Detalle para quien toca el código. El resumen para jugadores está en `CHANGELOG.md`.
 
+## 1.13.0
+
+- `client/Home` reemplaza `TitleScreen` (y la lista de servidores si hay uno guardado) en `ScreenEvent.Opening`.
+- `Home.corruption()` va de 0 a 1, una vez por sesión: empieza a los 6 s (caída de 3 s) o 0,3 s después de un clic (caída de 1,8 s). Antes de llegar a 1, los botones llaman a `poke` en vez de a su acción.
+- Logo: tres capas de 1024×295 sobre el mismo lienzo (`title_minecraft`, `title_name`, `title_hardcore`).
+- `client/ButtonStyle` sustituye el `blitNineSliced` de `AbstractButton` cuando `corruption() >= 0.6`; los deslizadores solo se tintan (`PurpleButtonMixin`).
+- `client/Backdrop` reemplaza la tierra de `Screen.renderDirtBackground` (`BackdropMixin`); `ClearListMixin` quita los tres blits de tierra de `AbstractSelectionList.render`. `options_background.png` y `light_dirt_background.png` van en negro para lo demás.
+- `PurpleLoadingMixin` tiñe `ForgeLoadingOverlay`; la primera ventana de Forge no se puede cambiar.
+- Fuera del repositorio, pero dentro del jar: `textures/gui/storm/` (imágenes de terceros, todos los derechos reservados; el jar no se publica) y `server.txt` (dirección del servidor; sin él se usa la primera de `servers.dat`).
+
 ## 1.12.0
 
 - `Possession.tick`: la comida del poseído queda en 17 (antes 20). Permite correr, pero no hay regeneración natural (exige 18 o más).

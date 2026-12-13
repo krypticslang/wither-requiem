@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.13.0
+
+### Menú de inicio
+- Empieza pareciendo Minecraft normal. Los botones no funcionan: al hacerles clic se caen.
+- Al hacer clic, o a los 6 segundos, el Wither corrompe el menú: tiembla, hay estática, suena la tormenta y cambia el panorama.
+- Logo nuevo: Wither Requiem sale de detrás de Minecraft y HARDCORE cae al final.
+- Botones morados con gotas, que brillan al pasar el ratón, y cenizas subiendo.
+- **Play** conecta directo al servidor del grupo.
+- Botón de un jugador para pruebas, solo para quien tenga `witherfall-test.txt` en la carpeta del juego.
+
+### Resto de pantallas
+- Detrás de los ajustes y demás menús se ve la tormenta oscurecida, en vez de tierra.
+- La pantalla de carga de mods se tiñe de morado.
+
+### Modpack
+- Se añade Emotecraft (con playerAnimator y bendy-lib). Va aparte del jar de Wither Requiem, en el cliente y en el servidor.
+
 ## 1.12.0
 
 - Un cuerpo poseído ya no se cura solo; un superviviente puede curarlo como a ese animal (hierro al gólem, su comida a los animales).

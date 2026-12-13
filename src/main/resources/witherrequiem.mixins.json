@@ -21,7 +21,11 @@
     "ZoglinAttackAccessor",
     "SpellcasterAccessor",
     "CameraMixin",
-    "TeamColorMixin"
+    "TeamColorMixin",
+    "PurpleButtonMixin",
+    "BackdropMixin",
+    "ClearListMixin",
+    "PurpleLoadingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

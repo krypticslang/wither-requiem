@@ -30,3 +30,11 @@ build/
 .gradle/
 *.zip
 __pycache__/
+
+# Third-party storm panorama: goes in the built jar for the group, never in the repository
+src/main/resources/assets/witherrequiem/textures/gui/storm/
+# The group's server address
+src/main/resources/assets/witherrequiem/server.txt
+
+# macOS
+.DS_Store
